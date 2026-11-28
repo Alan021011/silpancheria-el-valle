@@ -27,7 +27,8 @@ class MemoryStore implements Store {
   }
 
   async reset() {
-    return this.update(() => createInitialState());
+    // Keep the version increasing so polling clients notice the reset.
+    return this.update((s) => ({ ...createInitialState(), version: s.version + 1 }));
   }
 }
 
