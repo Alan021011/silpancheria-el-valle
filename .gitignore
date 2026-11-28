@@ -47,3 +47,7 @@ Thumbs.db
 
 # local data (orders, accounts, history)
 .data/
+
+# product photos stay local: we have no confirmed rights to publish them
+/public/productos/*
+!/public/productos/README.md

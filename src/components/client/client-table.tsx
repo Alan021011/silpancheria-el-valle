@@ -4,11 +4,12 @@
 import { useState } from "react";
 import { clientDict } from "@/lib/i18n-client";
 import { useLang } from "@/lib/use-lang";
-import type { Category } from "@/lib/domain/types";
-import { MAX_NOTES } from "@/lib/state/orders";
-import { PAY_METHODS, type PayMethod } from "@/lib/state/model";
+import { cartToItems, flavorSummary, itemsToCart, SODA_ID } from "@/lib/domain/menu";
+import { MAX_NOTES, PAY_METHODS, type PayMethod } from "@/lib/state/model";
 import { Account, Receipt } from "./account";
-import { OrderCard, productLabel } from "./order-timeline";
+import { MenuView, type MenuMode } from "./menu-view";
+import { OrderCard } from "./order-timeline";
+import { productMedia } from "./product-media";
 import { useCart } from "./use-cart";
 import { useVisit } from "./use-visit";
 
@@ -17,7 +18,9 @@ export function ClientTable({ table }: { table: number }) {
   const t = clientDict[lang];
   const visit = useVisit(table);
   const [tab, setTab] = useState<"menu" | "orders">("menu");
-  const { cart, setCart, notes, setNotes, clearCart } = useCart(table);
+  const { cart: savedCart, setCart, notes, setNotes, clearCart } = useCart(table);
+  const [menuMode, setMenuMode] = useState<MenuMode>("carousel");
+  const [dishIndex, setDishIndex] = useState(0);
   const [calling, setCalling] = useState<"no" | "reason" | "payment">("no");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -25,7 +28,7 @@ export function ClientTable({ table }: { table: number }) {
   const langButton = (
     <button
       onClick={() => setLang(lang === "es" ? "en" : "es")}
-      className="rounded-full border border-white/40 px-3 py-1 text-sm font-medium"
+      className="min-h-11 min-w-11 rounded-full border border-white/40 px-3 text-sm font-medium"
       aria-label="Change language"
     >
       {lang === "es" ? "EN" : "ES"}
@@ -65,11 +68,12 @@ export function ClientTable({ table }: { table: number }) {
     );
   }
   const waiting = view.orders.some((o) => o.status === "pending");
+  // A diner always picks a soda brand, so a soda saved without one is dropped.
+  const cart = Object.fromEntries(Object.entries(savedCart).filter(([key]) => key !== SODA_ID));
   // The cart never exceeds what is still available, even if stock drops meanwhile.
-  const lines = view.menu
-    .map((p) => ({ product: p, qty: Math.min(cart[p.id] ?? 0, p.available) }))
-    .filter((l) => l.qty > 0);
-  const cartTotal = lines.reduce((s, l) => s + l.qty * l.product.price_bs, 0);
+  const lines = cartToItems(cart, Object.fromEntries(view.menu.map((p) => [p.id, p.available])));
+  const priceOf = (id: string) => view.menu.find((p) => p.id === id)!.price_bs;
+  const cartTotal = lines.reduce((s, l) => s + l.qty * priceOf(l.product_id), 0);
 
   async function run(fn: () => Promise<void>) {
     setError(null);
@@ -86,7 +90,7 @@ export function ClientTable({ table }: { table: number }) {
 
   const sendOrder = () =>
     run(async () => {
-      await visit.send("/api/client/orders", "POST", { items: lines.map((l) => ({ product_id: l.product.id, qty: l.qty })), notes });
+      await visit.send("/api/client/orders", "POST", { items: lines, notes });
       clearCart();
       setTab("orders");
     });
@@ -97,13 +101,8 @@ export function ClientTable({ table }: { table: number }) {
       setCalling("no");
     });
 
-  const sections: { category: Category; title: string }[] = [
-    { category: "Platos", title: `🍳 ${t.dishes}` },
-    { category: "Bebidas", title: `🥤 ${t.drinks}` },
-  ];
-
   return (
-    <div className="mx-auto min-h-screen max-w-md pb-40">
+    <div className={`mx-auto min-h-screen max-w-md bg-wt-bg ${lines.length ? "pb-32" : "pb-10"}`}>
       <header className="sticky top-0 z-10 bg-amber-900 text-white shadow">
         <div className="flex items-center justify-between px-4 pt-4">
           <div>
@@ -154,7 +153,7 @@ export function ClientTable({ table }: { table: number }) {
         </div>
         <nav className="grid grid-cols-2 bg-amber-950/40 text-sm font-semibold">
           {(["menu", "orders"] as const).map((k) => (
-            <button key={k} onClick={() => setTab(k)} className={`py-2 ${tab === k ? "border-b-4 border-white" : "text-amber-100"}`}>
+            <button key={k} onClick={() => setTab(k)} className={`min-h-11 py-2 ${tab === k ? "border-b-4 border-white" : "text-amber-100"}`}>
               {k === "menu" ? t.menuTab : `${t.ordersTab} (${view.orders.length})`}
             </button>
           ))}
@@ -169,58 +168,19 @@ export function ClientTable({ table }: { table: number }) {
       )}
 
       {tab === "menu" ? (
-        <div className="space-y-5 p-4">
-          {sections.map((sec) => (
-            <section key={sec.category}>
-              <h2 className="mb-2 font-bold text-amber-950">{sec.title}</h2>
-              <ul className="space-y-2">
-                {view.menu
-                  .filter((p) => p.category === sec.category)
-                  .map((p) => {
-                    const qty = Math.min(cart[p.id] ?? 0, p.available);
-                    const soldOut = p.available === 0;
-                    return (
-                      <li key={p.id} className={`flex items-center justify-between gap-3 rounded-2xl bg-white p-3 shadow-sm ${soldOut ? "opacity-50" : ""}`}>
-                        <div>
-                          <div className="font-medium">{productLabel(p.id, lang)}</div>
-                          <div className="num text-sm text-stone-600">{p.price_bs.toFixed(2)} Bs</div>
-                          {soldOut ? (
-                            <span className="text-xs font-bold text-red-700">{t.soldOut}</span>
-                          ) : (
-                            p.available <= 5 && (
-                              <span className="text-xs font-semibold text-amber-700">
-                                {t.left} {p.available}
-                              </span>
-                            )
-                          )}
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => setCart((c) => ({ ...c, [p.id]: Math.max(0, qty - 1) }))}
-                            disabled={qty === 0}
-                            className="h-11 w-11 rounded-full border text-xl disabled:opacity-30"
-                            aria-label={`− ${productLabel(p.id, lang)}`}
-                          >
-                            −
-                          </button>
-                          <span className="num w-6 text-center font-bold">{qty}</span>
-                          <button
-                            onClick={() => setCart((c) => ({ ...c, [p.id]: qty + 1 }))}
-                            disabled={qty >= p.available}
-                            className="h-11 w-11 rounded-full bg-amber-900 text-xl text-white disabled:opacity-30"
-                            aria-label={`+ ${productLabel(p.id, lang)}`}
-                          >
-                            +
-                          </button>
-                        </div>
-                      </li>
-                    );
-                  })}
-              </ul>
-            </section>
-          ))}
+        <div className="space-y-4 pb-4">
+          <MenuView
+            menu={view.menu}
+            cart={cart}
+            setCart={setCart}
+            lang={lang}
+            mode={menuMode}
+            onMode={setMenuMode}
+            index={dishIndex}
+            onIndex={setDishIndex}
+          />
           {lines.length > 0 && (
-            <label className="block">
+            <label className="block px-4">
               <span className="text-sm font-semibold text-amber-950">📝 {t.notes}</span>
               <textarea
                 value={notes}
@@ -231,7 +191,7 @@ export function ClientTable({ table }: { table: number }) {
               />
             </label>
           )}
-          <p className="text-center text-sm text-stone-500">{t.tellWaiter}</p>
+          <p className="px-4 text-center text-sm text-stone-600">{t.tellWaiter}</p>
         </div>
       ) : (
         <div className="space-y-3 p-4">
@@ -243,7 +203,7 @@ export function ClientTable({ table }: { table: number }) {
               lang={lang}
               onCancel={() => run(() => visit.send("/api/client/orders", "DELETE", { order_id: o.id }))}
               onResend={() => {
-                setCart(Object.fromEntries(o.items.map((i) => [i.product_id, i.qty])));
+                setCart(itemsToCart(o.items));
                 setNotes(o.notes);
                 setTab("menu");
               }}
@@ -260,17 +220,24 @@ export function ClientTable({ table }: { table: number }) {
       )}
 
       {tab === "menu" && lines.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 mx-auto max-w-md border-t bg-white p-4 shadow-[0_-4px_16px_rgba(0,0,0,0.08)]">
-          <div className="mb-2 flex justify-between font-bold">
-            <span>
-              {t.yourOrder} ({lines.reduce((s, l) => s + l.qty, 0)})
-            </span>
-            <span className="num">{cartTotal.toFixed(2)} Bs</span>
+        <div className="fixed inset-x-0 bottom-0 z-10 mx-auto max-w-md border-t bg-white px-3 py-2 shadow-[0_-4px_16px_rgba(0,0,0,0.08)]">
+          {waiting && <p className="mb-1 text-xs text-amber-800">{t.waiting}</p>}
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="num font-bold">
+                {lines.reduce((s, l) => s + l.qty, 0)} · {cartTotal.toFixed(2)} Bs
+              </div>
+              {/* What is about to be sent: the carousel shows one product at a time. */}
+              <p className="line-clamp-2 text-xs text-stone-700" aria-label={t.yourOrder}>
+                {lines
+                  .map((l) => `${l.qty}× ${productMedia(l.product_id, "cocacola").names[lang].label}${l.product_id === SODA_ID ? ` (${flavorSummary(l, lang)})` : ""}`)
+                  .join(" · ")}
+              </p>
+            </div>
+            <button disabled={busy || waiting} onClick={sendOrder} className="min-h-12 whitespace-nowrap rounded-xl bg-emerald-700 px-4 font-semibold text-white disabled:opacity-40">
+              {t.send}
+            </button>
           </div>
-          {waiting && <p className="mb-2 text-sm text-amber-700">{t.waiting}</p>}
-          <button disabled={busy || waiting} onClick={sendOrder} className="w-full rounded-xl bg-emerald-700 py-3 font-semibold text-white disabled:opacity-40">
-            {t.send}
-          </button>
         </div>
       )}
     </div>

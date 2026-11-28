@@ -3,11 +3,11 @@
 import { Send } from "lucide-react";
 import { useState } from "react";
 import { useApp } from "@/components/app-context";
+import { cartToItems } from "@/lib/domain/menu";
 import { TAKEAWAY, type Quantities } from "@/lib/domain/types";
-import type { BillTarget } from "@/lib/state/billing";
-import type { Order } from "@/lib/state/model";
-import { MAX_NOTES } from "@/lib/state/orders";
-import { ProductList, toItems } from "./product-list";
+import type { BillTarget } from "@/lib/state/payments";
+import { MAX_NOTES, type Order } from "@/lib/state/model";
+import { ProductList } from "./product-list";
 import { assignedTables } from "./tables-tab";
 import { Button, money, useWaiter } from "./ui";
 
@@ -29,7 +29,7 @@ export function TakeOrderTab({ mode, onMode, onCharge }: Props) {
   // Only the waiter's own tables can be chosen, so every order has an account.
   const destinations = [...assignedTables(view.assignments, waiterId).map((t) => `Mesa ${t}`), TAKEAWAY];
   const chosen = mode && destinations.includes(mode) ? mode : null;
-  const items = toItems(qty);
+  const items = cartToItems(qty);
   const total = items.reduce((s, i) => s + view.menuPrices[i.product_id] * i.qty, 0);
   const count = items.reduce((s, i) => s + i.qty, 0);
   const label = (d: string) => (d === TAKEAWAY ? w.takeaway : d.replace("Mesa", w.table));

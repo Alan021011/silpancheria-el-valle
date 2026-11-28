@@ -1,5 +1,6 @@
 "use client";
 import { useApp } from "./app-context";
+import { itemLabel } from "@/lib/domain/menu";
 import type { Area, TicketStatus } from "@/lib/domain/types";
 
 const COLUMNS: TicketStatus[] = ["Pendiente", "En preparación", "Listo"];
@@ -11,7 +12,7 @@ const COLORS: Record<TicketStatus, string> = {
 
 /** Kitchen or bar board: only the items routed to this area. */
 export function TicketsBoard({ area }: { area: Area }) {
-  const { t, state, call, productName } = useApp();
+  const { t, state, call, lang } = useApp();
   const tickets = (state?.orders ?? []).flatMap((o) =>
     o.tickets.filter((tk) => tk.area === area && tk.delivery !== "entregado").map((tk) => ({ ...tk, order: o })),
   );
@@ -40,7 +41,7 @@ export function TicketsBoard({ area }: { area: Area }) {
                     <ul className="my-2 text-sm">
                       {tk.items.map((i) => (
                         <li key={i.product_id}>
-                          <b>{i.qty}×</b> {productName(i.product_id)}
+                          <b>{i.qty}×</b> {itemLabel(i, lang)}
                         </li>
                       ))}
                     </ul>

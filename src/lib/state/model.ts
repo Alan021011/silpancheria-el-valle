@@ -1,11 +1,13 @@
 // Shape of the app state. Stores only persist this object.
+// Screens import from here, so this file must never import the catalog (costs).
 import type { Recommendation } from "../ai/types";
-import { initialPrices, initialStock, catalog } from "../domain/catalog";
-import { defaultAssignments, TABLE_NUMBERS } from "../domain/staff";
 import type { Area, OrderItem, OrderMode, Quantities, TicketStatus } from "../domain/types";
 
 /** Bump when the shape changes, so an old saved file is not loaded. */
 export const SCHEMA = 2;
+
+/** Longest note a diner or waiter can attach to an order. */
+export const MAX_NOTES = 140;
 
 /** Delivery is the waiter's part, after the kitchen or bar marks a ticket ready. */
 export type Delivery = "en_camino" | "entregado";
@@ -154,26 +156,8 @@ export interface AppState {
   audit: AuditEntry[];
 }
 
-export function createInitialState(): AppState {
-  return {
-    schema: SCHEMA,
-    version: 0,
-    prices: initialPrices(),
-    stock: initialStock(),
-    menuPrices: Object.fromEntries(catalog.products.map((p) => [p.id, p.price_bs])),
-    priceLog: [],
-    menuPriceLog: [],
-    orders: [],
-    nextOrderNumber: 101, // the brief's history ends at PED-100
-    recommendations: [],
-    assignments: Object.fromEntries(TABLE_NUMBERS.map((n) => [n, defaultAssignments[n] ?? null])),
-    sessions: [],
-    calls: [],
-    nextCallNumber: 1,
-    bills: [],
-    audit: [],
-  };
-}
+/** What /api/state returns: the state plus units still possible per product. */
+export type StaffState = AppState & { available: Quantities };
 
 export class DomainError extends Error {
   constructor(message: string, public details?: unknown) {

@@ -51,7 +51,7 @@ export function requireOrderAccess(s: AppState, actor: Actor, orderId: string) {
 }
 
 /** The part of the state each role needs. Visit tokens never leave the server. */
-export function staffView(s: AppState, actor: Actor): AppState {
+export function staffView<T extends AppState>(s: T, actor: Actor): T {
   const noTokens = { ...s, sessions: s.sessions.map((x) => ({ ...x, token: "" })) };
   if (actor.role === "admin") return noTokens;
 

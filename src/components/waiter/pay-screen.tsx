@@ -4,7 +4,7 @@
 import { ArrowLeft, Banknote, CircleCheck, CreditCard, Plus, QrCode } from "lucide-react";
 import { useState } from "react";
 import { useApp } from "@/components/app-context";
-import { billLines, linesTotal, settlePayments, type BillTarget, type PaymentInput } from "@/lib/state/billing";
+import { billLines, linesTotal, settlePayments, type BillTarget, type PaymentInput } from "@/lib/state/payments";
 import { cents, PAY_METHODS, type Bill, type PayMethod } from "@/lib/state/model";
 import { Button, Card, money, useWaiter } from "./ui";
 

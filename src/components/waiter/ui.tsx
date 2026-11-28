@@ -3,12 +3,12 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { Lang } from "@/lib/i18n";
 import type { waiterDict } from "@/lib/i18n-waiter";
-import type { AppState } from "@/lib/state/model";
+import type { StaffState } from "@/lib/state/model";
 
 export interface WaiterCtx {
   waiterId: string;
   /** The state already cut down to this waiter's tables. */
-  view: AppState;
+  view: StaffState;
   w: (typeof waiterDict)[Lang];
   /** Runs a server action and shows its error, if any. Resolves to true on success. */
   run: (fn: () => Promise<unknown>) => Promise<boolean>;

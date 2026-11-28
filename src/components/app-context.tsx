@@ -2,13 +2,13 @@
 // Client-side state: polls the server every second so every screen (waiter,
 // kitchen, bar, admin) stays in sync, plus the UI language.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { catalog } from "@/lib/domain/catalog";
-import { dict, productNameEn, supplyNameEn, type Lang } from "@/lib/i18n";
-import type { AppState } from "@/lib/state/state";
+import { productName as menuName, SUPPLY_NAMES } from "@/lib/domain/menu";
+import { dict, supplyNameEn, type Lang } from "@/lib/i18n";
+import type { StaffState } from "@/lib/state/model";
 import { useLang } from "@/lib/use-lang";
 
 interface Ctx {
-  state: AppState | null;
+  state: StaffState | null;
   online: boolean;
   lang: Lang;
   setLang: (l: Lang) => void;
@@ -31,7 +31,7 @@ function identityHeaders(): Record<string, string> {
 }
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<AppState | null>(null);
+  const [state, setState] = useState<StaffState | null>(null);
   const [online, setOnline] = useState(true);
   const [lang, setLang] = useLang();
 
@@ -40,7 +40,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const r = await fetch("/api/state", { cache: "no-store" });
       if (r.status === 401) return window.location.assign(`/ingreso?next=${window.location.pathname}`);
       if (!r.ok) throw new Error(String(r.status));
-      const s = (await r.json()) as AppState;
+      const s = (await r.json()) as StaffState;
       setState((prev) => (prev && prev.version === s.version ? prev : s));
       setOnline(true);
     } catch {
@@ -73,10 +73,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const value = useMemo<Ctx>(() => {
-    const productName = (id: string) =>
-      lang === "en" ? productNameEn[id] ?? id : catalog.products.find((p) => p.id === id)?.name ?? id;
-    const supplyName = (id: string) =>
-      lang === "en" ? supplyNameEn[id] ?? id : catalog.supplies.find((s) => s.id === id)?.name ?? id;
+    const productName = (id: string) => menuName(id, lang);
+    const supplyName = (id: string) => (lang === "en" ? supplyNameEn[id] : SUPPLY_NAMES[id]) ?? id;
     return { state, online, lang, setLang, t: dict[lang], productName, supplyName, refresh, call };
   }, [state, online, lang, setLang, refresh, call]);
 

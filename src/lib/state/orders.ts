@@ -2,12 +2,13 @@
 import { catalog } from "../domain/catalog";
 import { deductOrder, isTakeaway, routeOrder, salePrice, type Shortage } from "../domain/engine";
 import { TABLE_NUMBERS } from "../domain/staff";
-import { TAKEAWAY, type Area, type OrderItem, type OrderMode, type Quantities, type TicketStatus } from "../domain/types";
-import { DomainError, REJECT_REASONS, type AppState, type Delivery, type Order, type RejectReason, type Ticket } from "./model";
+import { SODA_ID } from "../domain/menu";
+import { SODA_FLAVORS, TAKEAWAY, type Area, type OrderItem, type OrderMode, type Quantities, type TicketStatus } from "../domain/types";
+import { DomainError, MAX_NOTES, REJECT_REASONS, type AppState, type Delivery, type Order, type RejectReason, type Ticket } from "./model";
 import { openTable, openVisit, requireSession, type VisitSecrets } from "./tables";
 
 const STATUS_FLOW: TicketStatus[] = ["Pendiente", "En preparación", "Listo"];
-export const MAX_NOTES = 140;
+export { MAX_NOTES };
 
 /** Returns the table number of a dine-in mode, or null for takeaway. */
 export function tableOfMode(mode: OrderMode): number | null {
@@ -19,13 +20,27 @@ export function tableOfMode(mode: OrderMode): number | null {
 
 const cleanNotes = (notes: string | undefined) => String(notes ?? "").trim().slice(0, MAX_NOTES);
 
-function checkItems(items: OrderItem[]) {
+/** Brands only exist for the soda, and cannot add up to more than its units. */
+function checkFlavors({ product_id, qty, flavors }: OrderItem): OrderItem["flavors"] {
+  if (flavors === undefined) return undefined;
+  const entries = Object.entries(flavors ?? {});
+  const valid = product_id === SODA_ID && entries.every(([f, n]) => (SODA_FLAVORS as readonly string[]).includes(f) && Number.isInteger(n) && n > 0);
+  if (!valid || entries.reduce((s, [, n]) => s + n, 0) > qty) throw new DomainError("Marca de soda inválida");
+  return entries.length ? Object.fromEntries(entries) : undefined;
+}
+
+/** Validates what a phone sent and keeps only the fields an order item has. */
+function checkItems(items: OrderItem[]): OrderItem[] {
   if (!items.length) throw new DomainError("El pedido está vacío");
   if (new Set(items.map((i) => i.product_id)).size !== items.length) throw new DomainError("Hay productos repetidos en el pedido");
   for (const i of items) {
     if (!catalog.products.some((p) => p.id === i.product_id)) throw new DomainError("Producto desconocido");
     if (!Number.isInteger(i.qty) || i.qty <= 0) throw new DomainError("Cantidad inválida");
   }
+  return items.map((i) => {
+    const flavors = checkFlavors(i);
+    return flavors ? { product_id: i.product_id, qty: i.qty, flavors } : { product_id: i.product_id, qty: i.qty };
+  });
 }
 
 function ticketsFor(items: OrderItem[], now: string): Ticket[] {
@@ -108,7 +123,7 @@ export function placeOrder(
   now: string,
   opts: WaiterOrderOptions = {},
 ): { state: AppState; order: Order } {
-  checkItems(items);
+  items = checkItems(items);
   const table = tableOfMode(mode);
   const cleanMode = table === null ? TAKEAWAY : `Mesa ${table}`;
   const r = deductOrThrow(s.stock, items, cleanMode);
@@ -139,7 +154,7 @@ export function submitClientOrder(
   notes?: string,
 ): { state: AppState; order: Order } {
   const session = requireSession(s, token);
-  checkItems(items);
+  items = checkItems(items);
   const mode = `Mesa ${session.table}`;
   deductOrThrow(s.stock, items, mode); // dry run: reject what cannot be cooked
   if (s.orders.some((o) => o.session_id === session.id && o.status === "pending"))
@@ -162,7 +177,7 @@ export function verifyOrder(s: AppState, orderId: string): AppState {
 /** Corrections agreed at the table, only before approval. */
 export function editPendingOrder(s: AppState, orderId: string, items: OrderItem[], notes: string): AppState {
   const order = findPending(s, orderId);
-  checkItems(items);
+  items = checkItems(items);
   deductOrThrow(s.stock, items, order.mode);
   return patchOrder(s, orderId, (o) => ({
     ...o,

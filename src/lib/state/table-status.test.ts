@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createInitialState } from "./model";
+import { createInitialState } from "./initial";
 import { advanceTicket, confirmOrder, submitClientOrder } from "./orders";
 import { tableStatus } from "./table-status";
 import { NOW, openAt, serve } from "./test-helpers";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { payBill, settlePayments } from "./billing";
-import { createInitialState } from "./model";
+import { createInitialState } from "./initial";
 import { submitClientOrder } from "./orders";
 import { NOW, openAt, serve, waiterOrder } from "./test-helpers";
 import { callWaiter, closeTable } from "./tables";

@@ -3,7 +3,8 @@
 // store can implement the same interface.
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { createInitialState, SCHEMA, type AppState } from "./model";
+import { createInitialState } from "./initial";
+import { SCHEMA, type AppState } from "./model";
 
 export interface Store {
   read(): Promise<AppState>;

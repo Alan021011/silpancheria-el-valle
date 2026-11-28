@@ -71,9 +71,14 @@ export interface SaleRecord {
   status: string;
 }
 
+export const SODA_FLAVORS = ["cocacola", "fanta", "pepsi"] as const;
+export type SodaFlavor = (typeof SODA_FLAVORS)[number];
+
 export interface OrderItem {
   product_id: string;
   qty: number;
+  /** Sodas only: units of each brand. Price and stock do not depend on it. */
+  flavors?: Partial<Record<SodaFlavor, number>>;
 }
 
 /** "Mesa N" for dine-in or "Para llevar". */

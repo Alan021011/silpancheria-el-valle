@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildFacts } from "../ai/facts";
 import { catalog, officialTestCase as tc } from "../domain/catalog";
 import { maxUnits } from "../domain/engine";
-import { createInitialState } from "./model";
+import { createInitialState } from "./initial";
 import {
   advanceTicket,
   cancelClientOrder,

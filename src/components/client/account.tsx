@@ -4,7 +4,7 @@ import { clientDict } from "@/lib/i18n-client";
 import type { Lang } from "@/lib/i18n";
 import type { ClientReceipt } from "@/lib/state/client-view";
 import type { BillLine } from "@/lib/state/model";
-import { productLabel } from "./order-timeline";
+import { productName } from "@/lib/domain/menu";
 
 export function Account({ lines, total, lang }: { lines: BillLine[]; total: number; lang: Lang }) {
   const t = clientDict[lang];
@@ -14,7 +14,7 @@ export function Account({ lines, total, lang }: { lines: BillLine[]; total: numb
         {lines.map((l) => (
           <li key={`${l.product_id}-${l.unit_price_bs}`} className="flex justify-between gap-3 py-1">
             <span>
-              {l.qty} × {productLabel(l.product_id, lang)}
+              {l.qty} × {productName(l.product_id, lang)}
             </span>
             <span className="num whitespace-nowrap">{l.subtotal_bs.toFixed(2)} Bs</span>
           </li>

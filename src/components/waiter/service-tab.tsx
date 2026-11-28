@@ -3,13 +3,14 @@
 import { Banknote, BellRing, ClipboardClock, ConciergeBell, Footprints } from "lucide-react";
 import { useApp } from "@/components/app-context";
 import { isTakeaway } from "@/lib/domain/engine";
-import type { BillTarget } from "@/lib/state/billing";
+import { itemLabel } from "@/lib/domain/menu";
+import type { BillTarget } from "@/lib/state/payments";
 import { PendingCard } from "./pending-card";
 import { Button, Card, minutesSince, money, SectionTitle, useNow, useWaiter } from "./ui";
 
 export function ServiceTab({ onCharge }: { onCharge: (target: BillTarget) => void }) {
   const { view, w, run } = useWaiter();
-  const { call, productName } = useApp();
+  const { call, lang } = useApp();
   const now = useNow();
 
   const pending = view.orders.filter((o) => o.status === "pending");
@@ -88,7 +89,7 @@ export function ServiceTab({ onCharge }: { onCharge: (target: BillTarget) => voi
                 <ul className="mb-3 rounded-xl bg-white/80 p-3">
                   {t.items.map((i) => (
                     <li key={i.product_id}>
-                      <b>{i.qty}×</b> {productName(i.product_id)}
+                      <b>{i.qty}×</b> {itemLabel(i, lang)}
                     </li>
                   ))}
                 </ul>

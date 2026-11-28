@@ -2,14 +2,10 @@
 // What the client sees about one order, with one timeline per area because
 // drinks usually leave the bar before dishes leave the kitchen.
 import { clientDict } from "@/lib/i18n-client";
-import { productNameEn } from "@/lib/i18n";
 import type { Lang } from "@/lib/i18n";
-import { catalog } from "@/lib/domain/catalog";
-import { TIMELINE_STEPS, ticketStep, type ClientOrder, type TimelineStep } from "@/lib/state/client-view";
-
-export function productLabel(id: string, lang: Lang) {
-  return lang === "en" ? productNameEn[id] ?? id : catalog.products.find((p) => p.id === id)?.name ?? id;
-}
+import { itemLabel } from "@/lib/domain/menu";
+import type { ClientOrder } from "@/lib/state/client-view";
+import { TIMELINE_STEPS, ticketStep, type TimelineStep } from "@/lib/state/timeline";
 
 function Steps({ current, lang }: { current: TimelineStep; lang: Lang }) {
   const t = clientDict[lang];
@@ -43,7 +39,7 @@ export function OrderCard({ order, lang, onCancel, onResend }: { order: ClientOr
     <ul className="text-sm text-stone-600">
       {list.map((i) => (
         <li key={i.product_id}>
-          {i.qty}× {productLabel(i.product_id, lang)}
+          {i.qty}× {itemLabel(i, lang)}
         </li>
       ))}
     </ul>

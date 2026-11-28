@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Recommendation } from "../ai/types";
 import { addRecommendation, reviewRecommendation, updateSupplyPrice } from "./admin";
-import { createInitialState } from "./model";
+import { createInitialState } from "./initial";
 import { advanceTicket } from "./orders";
 import { NOW, waiterOrder } from "./test-helpers";
 

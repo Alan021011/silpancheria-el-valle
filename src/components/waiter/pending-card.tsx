@@ -3,15 +3,15 @@
 import { Check, Clock, Eye, Pencil, StickyNote, X } from "lucide-react";
 import { useState } from "react";
 import { useApp } from "@/components/app-context";
+import { cartToItems, itemLabel, itemsToCart } from "@/lib/domain/menu";
 import type { Quantities } from "@/lib/domain/types";
-import { REJECT_REASONS, type Order, type RejectReason } from "@/lib/state/model";
-import { MAX_NOTES } from "@/lib/state/orders";
-import { ProductList, toItems } from "./product-list";
+import { MAX_NOTES, REJECT_REASONS, type Order, type RejectReason } from "@/lib/state/model";
+import { ProductList } from "./product-list";
 import { Button, Card, minutesSince, money, useNow, useWaiter } from "./ui";
 
 export function PendingCard({ order }: { order: Order }) {
   const { w, run } = useWaiter();
-  const { call, productName } = useApp();
+  const { call, lang } = useApp();
   const now = useNow();
   const [mode, setMode] = useState<"view" | "edit" | "reject">("view");
   const patch = (data: unknown) => run(() => call(`/api/orders/${order.id}`, "PATCH", data));
@@ -38,7 +38,7 @@ export function PendingCard({ order }: { order: Order }) {
           <ul className="my-3 space-y-1">
             {order.items.map((i) => (
               <li key={i.product_id}>
-                <b>{i.qty}×</b> {productName(i.product_id)}
+                <b>{i.qty}×</b> {itemLabel(i, lang)}
               </li>
             ))}
           </ul>
@@ -84,9 +84,9 @@ export function PendingCard({ order }: { order: Order }) {
 function EditOrder({ order, onDone }: { order: Order; onDone: () => void }) {
   const { w, run, view } = useWaiter();
   const { call } = useApp();
-  const [qty, setQty] = useState<Quantities>(() => Object.fromEntries(order.items.map((i) => [i.product_id, i.qty])));
+  const [qty, setQty] = useState<Quantities>(() => itemsToCart(order.items));
   const [notes, setNotes] = useState(order.notes);
-  const items = toItems(qty);
+  const items = cartToItems(qty);
 
   async function save() {
     if (await run(() => call(`/api/orders/${order.id}`, "PATCH", { action: "edit", items, notes }))) onDone();

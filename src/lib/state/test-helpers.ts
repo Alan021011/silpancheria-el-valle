@@ -1,5 +1,6 @@
 // Shared fixtures for the state tests.
-import { createInitialState, type AppState } from "./model";
+import { createInitialState } from "./initial";
+import type { AppState } from "./model";
 import { placeOrder } from "./orders";
 import { openTable } from "./tables";
 import { advanceTicket, deliverTicket } from "./orders";

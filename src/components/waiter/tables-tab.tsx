@@ -4,7 +4,7 @@ import { Banknote, CirclePlus, Plus, QrCode, RefreshCw, SmartphoneNfc } from "lu
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-context";
-import { billLines, linesTotal, type BillTarget } from "@/lib/state/billing";
+import { billLines, linesTotal, type BillTarget } from "@/lib/state/payments";
 import type { TableSession } from "@/lib/state/model";
 import { openVisit } from "@/lib/state/tables";
 import { tableStatus, type TableStatus } from "@/lib/state/table-status";

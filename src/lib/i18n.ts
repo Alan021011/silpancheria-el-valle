@@ -158,14 +158,6 @@ const en: Dict = {
 
 export const dict: Record<Lang, Dict> = { es: es as unknown as Dict, en };
 
-export const productNameEn: Record<string, string> = {
-  "PROD-01": "Classic Cochabamba Silpancho",
-  "PROD-02": "Special Silpancho (double egg, extra beef)",
-  "PROD-03": "Trancapecho (silpancho sandwich)",
-  "PROD-04": "Fresh orange juice (400 ml)",
-  "PROD-05": "Soda (500 ml)",
-};
-
 export const supplyNameEn: Record<string, string> = {
   "INS-01": "Beef (cutlet)",
   "INS-02": "White rice",
