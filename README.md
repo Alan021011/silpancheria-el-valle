@@ -14,7 +14,7 @@ One flow from the client's phone to the real cost of each dish.
 | Waiter / Cashier | `/mesero` | Phone-first app (designed with Google Stitch): only their assigned tables; approve, check at the table, edit or reject orders; take orders by voice; serve; charge and close accounts. |
 | Kitchen | `/cocina` | Only dishes: Pending → In progress → Ready. |
 | Bar | `/barra` | Only drinks, same flow. |
-| Admin | `/admin` | Sales, stock alerts, cost and margin after supplier price changes, AI recommendations to approve or reject, table assignment, cash summary and action log. |
+| Admin | `/admin` | Four tabs. **Overview:** sales, stock alerts, logged waste in money and what a supplier price change does to each dish. **AI recommendation:** traditional rule, forecast formula and AI side by side, to approve or reject. **Inventory and waste.** **Cash and tables:** cash summary, table assignment and action log. |
 
 All screens are in **Spanish and English** (toggle in the header).
 
@@ -75,9 +75,10 @@ data/             Official challenge dataset (JSON) + live-demo case with expect
 
 | Module | AI? | Why |
 |---|---|---|
-| Inventory deduction, cost, margin, availability | No | The brief requires deterministic rules; results must be exact and reproducible. |
+| Inventory deduction, cost, margin, availability, waste in money, price impact | No | The brief requires deterministic rules; results must be exact and reproducible. |
 | Demand baseline, waste rate, price trend | No | Simple statistics computed by code, so the model never makes up numbers. |
 | Traditional rule (restock to initial stock when below minimum, keep prices) | No | Baseline the AI is compared against. |
+| Forecast formula (buy forecast need + minimum − stock, keep prices) | No | Second baseline, shown on screen so the AI's real contribution is visible. |
 | Purchase plan and menu price suggestions | **Yes (OpenAI, `gpt-6.2-sol` by default)** | Weighs several signals at once (forecast need, minimum stock, recent price rise, margin drop, price sensitivity) and explains why in plain language. |
 | Guardrails on AI output | No | Code drops invented supplies or products, recomputes costs from catalog prices, rounds quantities and caps price increases at +20% in 0.50 Bs steps. |
 | Final decision | Human | The admin approves or rejects; only approved price changes are applied. |
@@ -117,12 +118,12 @@ npm test
 **NFC cards:** write the URL `http://<address>/m/<table>` to the tag as a URL (NDEF) record. Phones that support it open it in the browser.
 
 ## Live demo script (official case)
-1. `/admin`: **Reiniciar datos**.
-2. `/admin`: **Caso: carne a 56 Bs/kg**. Costs become 12.52 / 17.00 / 10.43 Bs and margins 55.3% / 51.4% / 52.6%.
+1. `/admin` → **Resumen**: **Reiniciar datos** (asks for confirmation).
+2. **Caso: carne a 56 Bs/kg**. Costs become 12.52 / 17.00 / 10.43 Bs and margins 55.3% / 51.4% / 52.6%, with a price-impact notice. After the three orders it also shows that what was sold costs 16.48 Bs more.
 3. Enter orders #101, #102 and #103 from `/mesero` → **Tomar pedido**, or press **Cargar los 3 pedidos del caso** in `/admin`.
 4. `/cocina` shows only dishes and `/barra` only drinks. Move the tickets forward.
 5. `/admin`: beef at 440 g and orange at 500 g (both alerts), 8 containers used, sales 504 Bs.
-6. `/admin`: **Generar recomendación**. Compare the rule and the AI on the same metrics, then approve or reject.
+6. `/admin` → **Recomendación IA**: **Generar recomendación**. Compare the rule, the forecast formula and the AI on the same metrics, then approve or reject. **Inventario y mermas** shows the waste log valued in Bs.
 7. Client flow: `/mesero` (Carlos) → **Mis mesas** → open table 5 → **Ver QR**. The phone shows the menu with the live availability from step 5. Order, approve in **Atención**, prepare in `/cocina` or `/barra`, serve, then **Cobrar**.
 
 **Cargar los 3 pedidos del caso** opens tables 1 and 3 automatically.
@@ -146,6 +147,8 @@ On the official case, the traditional rule leaves **3 supplies below minimum** a
 - PINs are set in the environment and meant for a prototype: no PIN management screen or per-person lockout.
 - No sound or push notifications yet; the waiter sees counters while the app is open.
 - A confirmed order cannot be cancelled yet.
+- Waste comes from the official log only: the app cannot record new waste yet. It is valued at today's supply price.
+- The AI's explanation, the guardrail warnings and the action log are in Spanish even with the interface in English.
 - Soda brands share one stock figure.
 - The menu animation was checked in a desktop browser at phone size, not yet on a physical phone.
 - The demand baseline uses only the observed days (two in the official data), so it is a stated assumption, not a validated forecast.

@@ -31,3 +31,14 @@ The forecast formula is `buy = forecast need + minimum stock − current stock`.
 - One scenario only. It does not show how the model behaves on other data.
 - The demand forecast uses two observed days.
 - The higher average margin comes from the higher prices. It assumes demand does not change, which was not measured.
+
+## One run after the admin update (28 Nov 2026)
+The facts sent to the model now include the latest price change next to the change since the first price on record, so this run is **not** part of the five above.
+
+| Seconds | Tokens in / out | Supplies below minimum | Purchase cost (Bs) | Avg dish margin | Proposed prices (Bs): classic / special / trancapecho |
+|---|---|---|---|---|---|
+| about 12 | 2245 / 661 | 0 | 175.08 | 55.0% | 29.00 / 36.50 / 23.00 |
+
+- The purchase quantities again equal the forecast formula (2625 g beef, 400 g potato, 3567 g orange). The admin screen now says so next to the comparison.
+- The model quoted the beef rise as 16.67% for the latest update, the same figure the screen shows.
+- Approving it applied the three new menu prices.
