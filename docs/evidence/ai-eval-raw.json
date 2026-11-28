@@ -1,0 +1,515 @@
+{
+  "generated_at": "2026-11-28T11:22:13.315Z",
+  "model": "gpt-6.2-sol",
+  "scenario": "official case (data/caso_practico.json)",
+  "traditional_rule": {
+    "below_min_after": [
+      "INS-01",
+      "INS-03",
+      "INS-11"
+    ],
+    "purchase_cost_bs": 136.96,
+    "avg_dish_margin_pct": 53.109307359307344
+  },
+  "forecast_formula_purchases": {
+    "INS-01": 2625,
+    "INS-03": 400,
+    "INS-11": 3567
+  },
+  "runs": [
+    {
+      "run": 1,
+      "source": "ai",
+      "seconds": 9.7,
+      "tokens_in": 2127,
+      "tokens_out": 708,
+      "warnings": 0,
+      "below_min_after": 0,
+      "purchase_cost_bs": 175.08,
+      "max_qty_diff_vs_formula_pct": 0,
+      "avg_dish_margin_pct": 53.98,
+      "prices": {
+        "PROD-02": 37
+      }
+    },
+    {
+      "run": 2,
+      "source": "ai",
+      "seconds": 9.6,
+      "tokens_in": 2127,
+      "tokens_out": 708,
+      "warnings": 0,
+      "below_min_after": 0,
+      "purchase_cost_bs": 175.08,
+      "max_qty_diff_vs_formula_pct": 0,
+      "avg_dish_margin_pct": 55.43,
+      "prices": {
+        "PROD-01": 29.5,
+        "PROD-02": 37,
+        "PROD-03": 23
+      }
+    },
+    {
+      "run": 3,
+      "source": "ai",
+      "seconds": 9.2,
+      "tokens_in": 2127,
+      "tokens_out": 706,
+      "warnings": 0,
+      "below_min_after": 0,
+      "purchase_cost_bs": 175.08,
+      "max_qty_diff_vs_formula_pct": 0,
+      "avg_dish_margin_pct": 56.39,
+      "prices": {
+        "PROD-01": 30,
+        "PROD-02": 38,
+        "PROD-03": 23.5
+      }
+    },
+    {
+      "run": 4,
+      "source": "ai",
+      "seconds": 8.3,
+      "tokens_in": 2127,
+      "tokens_out": 657,
+      "warnings": 0,
+      "below_min_after": 0,
+      "purchase_cost_bs": 175.08,
+      "max_qty_diff_vs_formula_pct": 0,
+      "avg_dish_margin_pct": 56.19,
+      "prices": {
+        "PROD-01": 30,
+        "PROD-02": 37.5,
+        "PROD-03": 23.5
+      }
+    },
+    {
+      "run": 5,
+      "source": "ai",
+      "seconds": 10.3,
+      "tokens_in": 2127,
+      "tokens_out": 671,
+      "warnings": 0,
+      "below_min_after": 0,
+      "purchase_cost_bs": 175.08,
+      "max_qty_diff_vs_formula_pct": 0,
+      "avg_dish_margin_pct": 54.98,
+      "prices": {
+        "PROD-01": 29,
+        "PROD-02": 36.5,
+        "PROD-03": 23
+      }
+    }
+  ],
+  "sample_recommendation": {
+    "id": "REC-1795864886268",
+    "created_at": "2026-11-28T11:21:26.268Z",
+    "status": "pending",
+    "facts": {
+      "generated_at": "2026-11-28T11:21:26.268Z",
+      "demand_method": "Promedio simple de unidades vendidas por día observado (historial del reto + pedidos de hoy). Merma diaria promedio del registro de mermas.",
+      "days_observed": [
+        "2026-11-27",
+        "2026-11-28"
+      ],
+      "takeaway_dish_share": 0.43478260869565216,
+      "sales_today_bs": 504,
+      "supplies": [
+        {
+          "supply_id": "INS-01",
+          "name": "Carne de res (filete para apanar)",
+          "unit": "g",
+          "supplier_id": "PROV-01",
+          "stock": 440,
+          "min_stock": 1500,
+          "initial_stock": 2500,
+          "unit_price_bs": 0.056,
+          "price_change_pct": 21.739130434782613,
+          "used_today": 2060,
+          "waste_per_day": 30,
+          "need_next_day": 1565,
+          "days_of_cover": 0.28115015974440893
+        },
+        {
+          "supply_id": "INS-02",
+          "name": "Arroz blanco",
+          "unit": "g",
+          "supplier_id": "PROV-02",
+          "stock": 3440,
+          "min_stock": 2000,
+          "initial_stock": 5000,
+          "unit_price_bs": 0.008,
+          "price_change_pct": 0,
+          "used_today": 1560,
+          "waste_per_day": 0,
+          "need_next_day": 1110,
+          "days_of_cover": 3.099099099099099
+        },
+        {
+          "supply_id": "INS-03",
+          "name": "Papa blanca",
+          "unit": "g",
+          "supplier_id": "PROV-03",
+          "stock": 3720,
+          "min_stock": 2500,
+          "initial_stock": 6000,
+          "unit_price_bs": 0.006,
+          "price_change_pct": 9.090909090909099,
+          "used_today": 2280,
+          "waste_per_day": 0,
+          "need_next_day": 1620,
+          "days_of_cover": 2.2962962962962963
+        },
+        {
+          "supply_id": "INS-04",
+          "name": "Huevo fresco de granja",
+          "unit": "unid",
+          "supplier_id": "PROV-04",
+          "stock": 44,
+          "min_stock": 24,
+          "initial_stock": 60,
+          "unit_price_bs": 0.9,
+          "price_change_pct": 5.882352941176476,
+          "used_today": 16,
+          "waste_per_day": 0.3333333333333333,
+          "need_next_day": 12.833333333333334,
+          "days_of_cover": 3.4285714285714284
+        },
+        {
+          "supply_id": "INS-05",
+          "name": "Pan molido (para apanar)",
+          "unit": "g",
+          "supplier_id": "PROV-05",
+          "stock": 1550,
+          "min_stock": 800,
+          "initial_stock": 2000,
+          "unit_price_bs": 0.014,
+          "price_change_pct": 0,
+          "used_today": 450,
+          "waste_per_day": 0,
+          "need_next_day": 332.5,
+          "days_of_cover": 4.661654135338346
+        },
+        {
+          "supply_id": "INS-06",
+          "name": "Pan marraqueta / redondo grande",
+          "unit": "unid",
+          "supplier_id": "PROV-05",
+          "stock": 24,
+          "min_stock": 12,
+          "initial_stock": 30,
+          "unit_price_bs": 1.2,
+          "price_change_pct": 0,
+          "used_today": 6,
+          "waste_per_day": 0,
+          "need_next_day": 4.5,
+          "days_of_cover": 5.333333333333333
+        },
+        {
+          "supply_id": "INS-07",
+          "name": "Tomate fresco (para sarza)",
+          "unit": "g",
+          "supplier_id": "PROV-03",
+          "stock": 1820,
+          "min_stock": 1000,
+          "initial_stock": 2500,
+          "unit_price_bs": 0.008,
+          "price_change_pct": 0,
+          "used_today": 680,
+          "waste_per_day": 41.666666666666664,
+          "need_next_day": 526.6666666666666,
+          "days_of_cover": 3.4556962025316458
+        },
+        {
+          "supply_id": "INS-08",
+          "name": "Cebolla roja (para sarza)",
+          "unit": "g",
+          "supplier_id": "PROV-03",
+          "stock": 1580,
+          "min_stock": 800,
+          "initial_stock": 2000,
+          "unit_price_bs": 0.007,
+          "price_change_pct": 0,
+          "used_today": 420,
+          "waste_per_day": 30,
+          "need_next_day": 330,
+          "days_of_cover": 4.787878787878788
+        },
+        {
+          "supply_id": "INS-09",
+          "name": "Locoto fresco (para sarza)",
+          "unit": "g",
+          "supplier_id": "PROV-03",
+          "stock": 470,
+          "min_stock": 200,
+          "initial_stock": 600,
+          "unit_price_bs": 0.015,
+          "price_change_pct": 0,
+          "used_today": 130,
+          "waste_per_day": 0,
+          "need_next_day": 92.5,
+          "days_of_cover": 5.081081081081081
+        },
+        {
+          "supply_id": "INS-10",
+          "name": "Aceite vegetal de fritura",
+          "unit": "ml",
+          "supplier_id": "PROV-02",
+          "stock": 3500,
+          "min_stock": 1500,
+          "initial_stock": 4000,
+          "unit_price_bs": 0.016,
+          "price_change_pct": 0,
+          "used_today": 500,
+          "waste_per_day": 58.333333333333336,
+          "need_next_day": 420.8333333333333,
+          "days_of_cover": 8.316831683168317
+        },
+        {
+          "supply_id": "INS-11",
+          "name": "Naranja fresca para jugo",
+          "unit": "g",
+          "supplier_id": "PROV-06",
+          "stock": 500,
+          "min_stock": 2000,
+          "initial_stock": 3500,
+          "unit_price_bs": 0.0072,
+          "price_change_pct": 0,
+          "used_today": 3000,
+          "waste_per_day": 66.66666666666667,
+          "need_next_day": 2066.6666666666665,
+          "days_of_cover": 0.24193548387096775
+        },
+        {
+          "supply_id": "INS-12",
+          "name": "Soda / Gaseosa botella 500 ml",
+          "unit": "unid",
+          "supplier_id": "PROV-07",
+          "stock": 44,
+          "min_stock": 20,
+          "initial_stock": 48,
+          "unit_price_bs": 4.5,
+          "price_change_pct": 0,
+          "used_today": 4,
+          "waste_per_day": 0,
+          "need_next_day": 2,
+          "days_of_cover": 22
+        },
+        {
+          "supply_id": "INS-13",
+          "name": "Envase desechable (solo para llevar)",
+          "unit": "unid",
+          "supplier_id": "PROV-08",
+          "stock": 92,
+          "min_stock": 30,
+          "initial_stock": 100,
+          "unit_price_bs": 0.8,
+          "price_change_pct": 0,
+          "used_today": 8,
+          "waste_per_day": 0,
+          "need_next_day": 5,
+          "days_of_cover": 18.4
+        }
+      ],
+      "products": [
+        {
+          "product_id": "PROD-01",
+          "name": "Silpancho Clásico Cochabambino",
+          "price_bs": 28,
+          "base_cost_bs": 11.4,
+          "cost_bs": 12.520000000000003,
+          "base_margin_pct": 59.285714285714285,
+          "margin_pct": 55.28571428571427,
+          "forecast_next_day": 6
+        },
+        {
+          "product_id": "PROD-02",
+          "name": "Silpancho Especial (Doble Huevo y Extra Carne)",
+          "price_bs": 35,
+          "base_cost_bs": 15.4,
+          "cost_bs": 17,
+          "base_margin_pct": 56.00000000000001,
+          "margin_pct": 51.42857142857142,
+          "forecast_next_day": 1
+        },
+        {
+          "product_id": "PROD-03",
+          "name": "Trancapecho (Silpancho en Pan)",
+          "price_bs": 22,
+          "base_cost_bs": 9.55,
+          "cost_bs": 10.425,
+          "base_margin_pct": 56.59090909090909,
+          "margin_pct": 52.61363636363636,
+          "forecast_next_day": 4.5
+        },
+        {
+          "product_id": "PROD-04",
+          "name": "Jugo de Naranja Natural (400 ml)",
+          "price_bs": 10,
+          "base_cost_bs": 3.6,
+          "cost_bs": 3.6,
+          "base_margin_pct": 64,
+          "margin_pct": 64,
+          "forecast_next_day": 4
+        },
+        {
+          "product_id": "PROD-05",
+          "name": "Soda / Gaseosa Personal (500 ml)",
+          "price_bs": 8,
+          "base_cost_bs": 4.5,
+          "cost_bs": 4.5,
+          "base_margin_pct": 43.75,
+          "margin_pct": 43.75,
+          "forecast_next_day": 2
+        }
+      ]
+    },
+    "rule": {
+      "plan": {
+        "purchases": [
+          {
+            "supply_id": "INS-01",
+            "qty": 2060,
+            "unit": "g",
+            "supplier_id": "PROV-01",
+            "when": "hoy",
+            "est_cost_bs": 115.36,
+            "reason": "Bajo el stock mínimo: reponer hasta el stock inicial."
+          },
+          {
+            "supply_id": "INS-11",
+            "qty": 3000,
+            "unit": "g",
+            "supplier_id": "PROV-06",
+            "when": "hoy",
+            "est_cost_bs": 21.599999999999998,
+            "reason": "Bajo el stock mínimo: reponer hasta el stock inicial."
+          }
+        ],
+        "price_actions": [
+          {
+            "product_id": "PROD-01",
+            "action": "keep",
+            "new_price_bs": null,
+            "reason": "Regla tradicional: no cambiar precios."
+          },
+          {
+            "product_id": "PROD-02",
+            "action": "keep",
+            "new_price_bs": null,
+            "reason": "Regla tradicional: no cambiar precios."
+          },
+          {
+            "product_id": "PROD-03",
+            "action": "keep",
+            "new_price_bs": null,
+            "reason": "Regla tradicional: no cambiar precios."
+          },
+          {
+            "product_id": "PROD-04",
+            "action": "keep",
+            "new_price_bs": null,
+            "reason": "Regla tradicional: no cambiar precios."
+          },
+          {
+            "product_id": "PROD-05",
+            "action": "keep",
+            "new_price_bs": null,
+            "reason": "Regla tradicional: no cambiar precios."
+          }
+        ],
+        "summary": "Reponer al stock inicial todo lo que está bajo el mínimo; mantener precios."
+      },
+      "metrics": {
+        "purchase_cost_bs": 136.96,
+        "stockouts": [],
+        "below_min_after": [
+          "INS-01",
+          "INS-03",
+          "INS-11"
+        ],
+        "overstock_bs": 0,
+        "avg_dish_margin_pct": 53.109307359307344
+      }
+    },
+    "source": "ai",
+    "model": "gpt-6.2-sol",
+    "confidence": "media",
+    "usage": {
+      "input_tokens": 2127,
+      "output_tokens": 708
+    },
+    "ai": {
+      "purchases": [
+        {
+          "supply_id": "INS-01",
+          "qty": 2625,
+          "unit": "g",
+          "supplier_id": "PROV-01",
+          "when": "hoy",
+          "est_cost_bs": 147,
+          "reason": "Hay 440 g y se prevé usar 1565 g. Con la compra quedan 1500 g, justo el mínimo, sin acumular tras el alza del 21,74%."
+        },
+        {
+          "supply_id": "INS-11",
+          "qty": 3567,
+          "unit": "g",
+          "supplier_id": "PROV-06",
+          "when": "hoy",
+          "est_cost_bs": 25.682399999999998,
+          "reason": "Hay 500 g y se necesitan 2067 g. La compra deja los 2000 g del mínimo."
+        },
+        {
+          "supply_id": "INS-03",
+          "qty": 400,
+          "unit": "g",
+          "supplier_id": "PROV-03",
+          "when": "mañana",
+          "est_cost_bs": 2.4,
+          "reason": "Los 3720 g actuales cubren los 1620 g previstos, pero dejarían solo 2100 g. Compra 400 g para cerrar en el mínimo de 2500 g sin acumular tras el alza del 9,09%."
+        }
+      ],
+      "price_actions": [
+        {
+          "product_id": "PROD-01",
+          "action": "keep",
+          "new_price_bs": null,
+          "reason": "El margen bajó de 59,3% a 55,3%. Mantener Bs 28 evita trasladar de inmediato el alza al plato con mayor venta prevista (6 unidades)."
+        },
+        {
+          "product_id": "PROD-02",
+          "action": "raise",
+          "new_price_bs": 37,
+          "reason": "Registra la mayor caída de margen, de 56% a 51,4%, tras el alza de la carne. Subir de Bs 35 a Bs 37 (+5,7%) recupera parte del margen: quedaría en 54,1% con un costo de Bs 17."
+        },
+        {
+          "product_id": "PROD-03",
+          "action": "keep",
+          "new_price_bs": null,
+          "reason": "El margen bajó de 56,6% a 52,6%. Mantener Bs 22 por ahora evita subir también el precio de esta opción de menor costo para el cliente."
+        },
+        {
+          "product_id": "PROD-04",
+          "action": "keep",
+          "new_price_bs": null,
+          "reason": "El costo sigue en Bs 3,60 y el margen en 64%; mantener Bs 10."
+        },
+        {
+          "product_id": "PROD-05",
+          "action": "keep",
+          "new_price_bs": null,
+          "reason": "El costo sigue en Bs 4,50 y el margen en 43,8%; mantener Bs 8."
+        }
+      ],
+      "summary": "Compra hoy carne y naranja, que no alcanzan para mañana, y repón papa para cerrar la jornada en el mínimo. La regla tradicional compraría 2060 g de carne y 3000 g de naranja y no repondría papa: los tres insumos cerrarían por debajo de sus mínimos. Propongo subir solo el Especial y mantener los demás precios; la previsión se basa en dos días observados."
+    },
+    "ai_metrics": {
+      "purchase_cost_bs": 175.0824,
+      "stockouts": [],
+      "below_min_after": [],
+      "overstock_bs": 0.0024000000000010914,
+      "avg_dish_margin_pct": 53.98446823446823
+    },
+    "warnings": []
+  }
+}

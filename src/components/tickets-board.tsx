@@ -11,7 +11,7 @@ const COLORS: Record<TicketStatus, string> = {
   Listo: "border-emerald-300 bg-emerald-50",
 };
 const LATE_MINUTES = 10;
-/** Finished tickets leave the board; only the latest few stay visible. */
+/** Finished tickets leave the active work; only the latest few stay visible. */
 const READY_VISIBLE = 5;
 
 function beep(ctx: AudioContext) {
@@ -46,17 +46,18 @@ export function TicketsBoard({ area }: { area: Area }) {
   }, []);
 
   const tickets = (state?.orders ?? [])
-    .flatMap((o) => o.tickets.filter((tk) => tk.area === area).map((tk) => ({ ...tk, order: o })))
-    .sort((a, b) => a.order.created_at.localeCompare(b.order.created_at));
+    .flatMap((o) => o.tickets.filter((tk) => tk.area === area && tk.delivery !== "entregado").map((tk) => ({ ...tk, order: o })))
+    .sort((a, b) => a.sent_at.localeCompare(b.sent_at));
 
-  const pendingKey = tickets.filter((tk) => tk.status === "Pendiente").map((tk) => `${tk.order.id}@${tk.order.created_at}`).join("|");
+  const pendingKey = tickets.filter((tk) => tk.status === "Pendiente").map((tk) => `${tk.order.id}@${tk.sent_at}`).join("|");
+  const loaded = Boolean(state);
   useEffect(() => {
-    if (!state) return;
+    if (!loaded) return;
     const ids = new Set(pendingKey ? pendingKey.split("|") : []);
     const previous = seen.current;
     if (previous && previous.area === area && audio.current && [...ids].some((id) => !previous.ids.has(id))) beep(audio.current);
     seen.current = { area, ids };
-  }, [pendingKey, state, area]);
+  }, [pendingKey, loaded, area]);
 
   function toggleSound() {
     if (sound) {
@@ -72,13 +73,11 @@ export function TicketsBoard({ area }: { area: Area }) {
   const pending: Record<string, number> = {};
   for (const tk of tickets) if (tk.status === "Pendiente") for (const i of tk.items) pending[i.product_id] = (pending[i.product_id] ?? 0) + i.qty;
 
-  const tableLabel = (mode: string) => (mode === "Para llevar" ? `🥡 ${t.takeaway}` : mode.replace("Mesa", t.table));
-
   async function advance(id: string, from: TicketStatus) {
     setBusy(id);
     setError(null);
     try {
-      await call(`/api/orders/${id}`, "PATCH", { area, from });
+      await call(`/api/orders/${id}`, "PATCH", { action: "advance", area, from });
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -123,14 +122,14 @@ export function TicketsBoard({ area }: { area: Area }) {
                 {list.length === 0 && <p className="text-sm text-stone-400">{t.noTickets}</p>}
                 {list.map((tk) => {
                   const end = col === "Listo" ? Date.parse(tk.updated_at) : now;
-                  const seconds = end === null ? 0 : Math.max(0, Math.floor((end - Date.parse(tk.order.created_at)) / 1000));
+                  const seconds = end === null ? 0 : Math.max(0, Math.floor((end - Date.parse(tk.sent_at)) / 1000));
                   const late = col !== "Listo" && seconds >= LATE_MINUTES * 60;
-                  const time = new Date(tk.order.created_at).toLocaleTimeString("es-BO", { hour: "2-digit", minute: "2-digit" });
+                  const time = new Date(tk.sent_at).toLocaleTimeString("es-BO", { hour: "2-digit", minute: "2-digit" });
                   return (
                     <div key={tk.order.id} className={`rounded-xl border-2 p-3 ${late ? "border-red-500 bg-red-50" : COLORS[col]}`}>
                       <div className="flex justify-between font-semibold">
                         <span>#{tk.order.id.replace("PED-", "")}</span>
-                        <span>{tableLabel(tk.order.mode)}</span>
+                        <span>{tk.order.mode === "Para llevar" ? `🥡 ${t.takeaway}` : tk.order.mode.replace("Mesa", t.table)}</span>
                       </div>
                       <div className={`num text-xs ${late ? "font-bold text-red-700" : "text-stone-500"}`}>
                         {now === null ? "" : `${time} · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")} min`}
@@ -142,6 +141,7 @@ export function TicketsBoard({ area }: { area: Area }) {
                           </li>
                         ))}
                       </ul>
+                      {tk.order.notes && <p className="mb-2 rounded-lg bg-white px-2 py-1.5 text-sm font-semibold">📝 {tk.order.notes}</p>}
                       {col !== "Listo" && (
                         <button
                           disabled={busy === tk.order.id}

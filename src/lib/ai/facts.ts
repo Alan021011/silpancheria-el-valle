@@ -32,8 +32,11 @@ export function buildFacts(s: AppState, now: string): Facts {
     countMode(r.product_id, r.qty, r.mode);
   }
   const today = day(now);
-  for (const o of s.orders) for (const it of o.items) {
-    add(today, it.product_id, it.qty);
+  const confirmed = s.orders.filter((o) => o.status === "confirmed");
+  // Saved orders may span several days, so each counts on the day it was made.
+  const todays = confirmed.filter((o) => day(o.created_at) === today);
+  for (const o of confirmed) for (const it of o.items) {
+    add(day(o.created_at), it.product_id, it.qty);
     countMode(it.product_id, it.qty, o.mode);
   }
   const days = [...units.keys()].sort();
@@ -48,7 +51,7 @@ export function buildFacts(s: AppState, now: string): Facts {
   const wasteDays = new Set(wasteData.map((w) => w.date)).size || 1;
 
   const usedToday: Record<string, number> = {};
-  for (const o of s.orders) for (const [id, q] of Object.entries(o.consumed)) usedToday[id] = (usedToday[id] ?? 0) + q;
+  for (const o of todays) for (const [id, q] of Object.entries(o.consumed)) usedToday[id] = (usedToday[id] ?? 0) + q;
 
   const supplies = catalog.supplies.map((sup) => {
     let need = 0;
@@ -99,7 +102,7 @@ export function buildFacts(s: AppState, now: string): Facts {
     demand_method: "Promedio simple de unidades vendidas por día observado (historial del reto + pedidos de hoy). Merma diaria promedio del registro de mermas.",
     days_observed: days,
     takeaway_dish_share: takeawayShare,
-    sales_today_bs: s.orders.reduce((t, o) => t + o.total_bs, 0),
+    sales_today_bs: todays.reduce((t, o) => t + o.total_bs, 0),
     supplies,
     products,
   };

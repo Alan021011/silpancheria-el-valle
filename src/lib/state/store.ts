@@ -1,71 +1,72 @@
-// Persistence boundary. Without Supabase the app keeps state in memory (offline demo).
-// With Supabase, the business rules run in the database (supabase/sql/01_nucleo.sql).
-import type { Recommendation } from "../ai/types";
-import type { Area, OrderItem, OrderMode, TicketStatus } from "../domain/types";
-import {
-  addRecommendation,
-  advanceTicket,
-  createInitialState,
-  placeOrder,
-  reviewRecommendation,
-  updateSupplyPrice,
-  type AppState,
-  type Order,
-} from "./state";
-import { supabaseConfigured } from "./supabase-config";
-import { SupabaseStore } from "./supabase-store";
-
-export type Decision = "approved" | "rejected";
+// Persistence boundary. The file store keeps orders, accounts and history on the
+// laptop across restarts, with no external accounts or internet. A database
+// store can implement the same interface.
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { createInitialState, SCHEMA, type AppState } from "./model";
 
 export interface Store {
   read(): Promise<AppState>;
-  placeOrder(items: OrderItem[], mode: OrderMode): Promise<Order>;
-  advanceTicket(orderId: string, area: Area, from?: TicketStatus): Promise<void>;
-  updatePrice(supplyId: string, unitPrice: number): Promise<void>;
-  addRecommendation(rec: Recommendation): Promise<void>;
-  reviewRecommendation(id: string, decision: Decision, note: string): Promise<void>;
-  reset(): Promise<void>;
+  /** Applies a pure transition and persists the result. Calls are serialized. */
+  update(fn: (s: AppState) => AppState): Promise<AppState>;
+  reset(): Promise<AppState>;
 }
 
-const now = () => new Date().toISOString();
+export class FileStore implements Store {
+  private state: Promise<AppState> | null = null;
+  private queue: Promise<unknown> = Promise.resolve();
 
-export class MemoryStore implements Store {
-  private state = createInitialState();
+  constructor(private file: string) {}
 
-  // Each transition is synchronous, so concurrent requests cannot interleave.
-  private apply(fn: (s: AppState) => AppState) {
-    this.state = fn(this.state);
+  private async load(): Promise<AppState> {
+    let text: string;
+    try {
+      text = await readFile(this.file, "utf8");
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === "ENOENT") return createInitialState();
+      throw e;
+    }
+    try {
+      const saved = JSON.parse(text) as AppState;
+      if (saved.schema === SCHEMA) return saved;
+    } catch {
+      // Unreadable file: handled below, keeping a copy.
+    }
+    await writeFile(`${this.file}.${Date.now()}.bak`, text, "utf8");
+    return createInitialState();
   }
 
-  async read() {
-    return this.state;
+  private async save(s: AppState) {
+    await mkdir(path.dirname(this.file), { recursive: true });
+    const data = JSON.stringify(s);
+    const tmp = `${this.file}.tmp`;
+    await writeFile(tmp, data, "utf8");
+    try {
+      await rename(tmp, this.file); // atomic replace
+    } catch {
+      // Sync tools such as OneDrive can briefly lock the target on Windows.
+      await writeFile(this.file, data, "utf8");
+    }
   }
 
-  async placeOrder(items: OrderItem[], mode: OrderMode) {
-    const r = placeOrder(this.state, items, mode, now());
-    this.state = r.state;
-    return r.order;
+  read() {
+    return (this.state ??= this.load());
   }
 
-  async advanceTicket(orderId: string, area: Area, from?: TicketStatus) {
-    this.apply((s) => advanceTicket(s, orderId, area, now(), from));
+  update(fn: (s: AppState) => AppState): Promise<AppState> {
+    const run = this.queue.then(async () => {
+      const next = fn(await this.read());
+      await this.save(next);
+      this.state = Promise.resolve(next);
+      return next;
+    });
+    this.queue = run.catch(() => undefined);
+    return run;
   }
 
-  async updatePrice(supplyId: string, unitPrice: number) {
-    this.apply((s) => updateSupplyPrice(s, supplyId, unitPrice, now()));
-  }
-
-  async addRecommendation(rec: Recommendation) {
-    this.apply((s) => addRecommendation(s, rec));
-  }
-
-  async reviewRecommendation(id: string, decision: Decision, note: string) {
-    this.apply((s) => reviewRecommendation(s, id, decision, now(), note));
-  }
-
-  async reset() {
+  reset() {
     // Keep the version increasing so polling clients notice the reset.
-    this.apply((s) => ({ ...createInitialState(), version: s.version + 1 }));
+    return this.update((s) => ({ ...createInitialState(), version: s.version + 1 }));
   }
 }
 
@@ -73,5 +74,6 @@ export class MemoryStore implements Store {
 const g = globalThis as unknown as { __silpancheriaStore?: Store };
 
 export function getStore(): Store {
-  return (g.__silpancheriaStore ??= supabaseConfigured() ? new SupabaseStore() : new MemoryStore());
+  const file = process.env.DATA_FILE || path.join(process.cwd(), ".data", "state.json");
+  return (g.__silpancheriaStore ??= new FileStore(file));
 }

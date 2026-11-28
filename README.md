@@ -6,27 +6,63 @@ Hackathon Cochabamba 2026 prototype, built during the event.
 Many local restaurants in Cochabamba track orders, inventory and costs by hand or in scattered sheets. Owners do not know the real cost of each dish when supply prices change, run out of stock at peak hours, and cannot see daily waste.
 
 ## Solution
-One flow from order to cost, across four screens that stay in sync:
+One flow from the client's phone to the real cost of each dish.
 
 | Screen | Route | What it does |
 |---|---|---|
-| Waiter / Cashier | `/mesero` | Takes dine-in or takeaway orders from the official menu and shows the total. |
-| Kitchen | `/cocina` | Shows only dishes; tickets move Pending → In progress → Ready. |
-| Bar | `/barra` | Shows only drinks, with the same flow. |
-| Admin | `/admin` | Sales, stock alerts, cost and margin after supplier price changes, and AI recommendations to approve or reject. |
+| **Client** (public) | `/m/<table>` | Digital menu from a QR or NFC card: table and waiter, live availability, order with a kitchen note, tracking timeline, call the waiter (help or bill, with payment choice), bill and receipt. No app to install, no sign-up. |
+| Waiter / Cashier | `/mesero` | Phone-first app (designed with Google Stitch): only their assigned tables; approve, check at the table, edit or reject orders; take orders by voice; serve; charge and close accounts. |
+| Kitchen | `/cocina` | Only dishes: Pending → In progress → Ready. |
+| Bar | `/barra` | Only drinks, same flow. |
+| Admin | `/admin` | Sales, stock alerts, cost and margin after supplier price changes, AI recommendations to approve or reject, table assignment, cash summary and action log. |
 
-The UI is in **Spanish and English** (toggle in the header).
+All screens are in **Spanish and English** (toggle in the header).
+
+### Order lifecycle
+```
+Client sends ──> waiter confirms ──> kitchen / bar prepare ──> ready ──> waiter on the way ──> delivered
+                 └─ or rejects with a reason (stock untouched)
+Waiter-taken orders start already confirmed.
+```
+- Stock is deducted **at confirmation**, after checking it again. Rejected or cancelled orders never touch it.
+- Dishes and drinks are tracked separately, because drinks usually leave first.
+- The client can cancel only before confirmation.
+- **Live availability:** the menu shows how many units the stock can still cover. After the official test case it shows 1 juice and, from the shared beef, 3 classic silpanchos, 2 special or 4 trancapechos.
+
+### Table access
+- The waiter opens a visit, which creates a 4-digit code. Taking an order on a closed table opens it, so every dine-in order belongs to an account.
+- The waiter's QR carries that code and lets the client straight in. A fixed NFC card or printed QR points to `/m/<table>` and asks for the code.
+- **New code** keeps phones already inside; **Disconnect** signs every phone out. Rejecting a suspicious order can disconnect in the same step.
+- Access stops when the visit is paid or closed. A paid visit keeps read-only access to its own receipt.
+- After 8 wrong codes the table locks until the waiter issues a new one.
+- The client API returns only that visit and the public menu: no costs, stock levels, other tables or recommendations.
+
+### Billing
+- One account per table visit, merging all its orders. It can be charged only when nothing is pending or undelivered.
+- Takeaway orders are charged when taken (one container per dish is deducted).
+- Cash (with change), QR (the waiter must confirm the money arrived in the bank app), card (on the restaurant's terminal), or a split across several methods that must add up exactly.
+- The app **records** payments only: it moves no money and stores no card data. The summary is not a tax invoice.
+
+### Staff access
+- One PIN per person (`ADMIN_PIN`, `KITCHEN_PIN`, `WAITER_PINS`) with a signed session cookie.
+- A waiter reaches only the waiter app and their assigned tables; the kitchen only its boards; permissions are enforced on the server.
+- The admin assigns tables; reassigning an open table moves its account too. Staff actions are logged.
+- With no PIN configured the app runs in **open demo mode**, for the developer's own machine only.
 
 ## Target users
-Waiters, cashiers, kitchen and bar staff, and the owner/administrator of a small traditional restaurant in Cochabamba.
+Diners, waiters, cashiers, kitchen and bar staff, and the owner/administrator of a small traditional restaurant in Cochabamba.
 
 ## Architecture
 ```
-src/lib/domain/   Deterministic engine (no AI): routing, inventory deduction, cost, margin, alerts
-src/lib/state/    App state + pure transitions; Store interface (in-memory today)
-src/lib/ai/       Facts builder, traditional rule, Claude planner, guardrails, metrics
-src/app/api/      Route handlers (state, orders, prices, recommendations, reset)
-src/app/*         Screens (waiter, kitchen, bar, admin)
+src/lib/domain/   Deterministic engine (no AI): routing, deduction, cost, margin, alerts, availability
+src/lib/state/    Pure transitions (tables, orders, billing, admin), client view, file store
+src/lib/auth/     Roles, permissions, per-role view of the state, PIN sessions
+src/lib/ai/       Facts builder, traditional rule, OpenAI planner, guardrails, metrics
+src/app/api/      Route handlers (client/*, orders, tables, calls, bills, assignments, ...)
+src/app/(staff)/  Kitchen, bar and admin screens
+src/app/mesero/   Waiter app (components in src/components/waiter/)
+src/app/m/        Client digital menu
+src/proxy.ts      Role-based route guard
 data/             Official challenge dataset (JSON) + live-demo case with expected results
 ```
 
@@ -34,71 +70,71 @@ data/             Official challenge dataset (JSON) + live-demo case with expect
 
 | Module | AI? | Why |
 |---|---|---|
-| Inventory deduction, cost and margin | No | The brief requires deterministic rules; the results must be exact and reproducible. |
+| Inventory deduction, cost, margin, availability | No | The brief requires deterministic rules; results must be exact and reproducible. |
 | Demand baseline, waste rate, price trend | No | Simple statistics computed by code, so the model never makes up numbers. |
-| Traditional rule (when below minimum, buy up to the minimum; keep prices) | No | Baseline that the AI is compared against. |
-| Purchase plan and menu price suggestions | **Yes (Claude Opus 5.5)** | Weighs several signals at once (forecast need, minimum stock, recent price rise, margin drop, price sensitivity) and explains its reasons in plain language. |
+| Traditional rule (when below minimum, buy up to the minimum; keep prices) | No | Baseline the AI is compared against. |
+| Purchase plan and menu price suggestions | **Yes (OpenAI, `gpt-6.2-sol` by default)** | Weighs several signals at once (forecast need, minimum stock, recent price rise, margin drop, price sensitivity) and explains why in plain language. |
 | Guardrails on AI output | No | Code drops invented supplies or products, recomputes costs from catalog prices, rounds quantities and caps price increases at +20% in 0.50 Bs steps. |
-| Final decision | Human | The admin approves or rejects with a note. The decision is only recorded: stock and prices do not change. |
+| Final decision | Human | The admin approves or rejects; only approved price changes are applied. |
 
 If the model is not configured or fails, the admin still gets the traditional-rule plan, clearly labeled.
 
 ## Tech stack
-Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Vitest · Anthropic TypeScript SDK (Claude Opus 5.5 with structured output).
+Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Vitest · OpenAI TypeScript SDK (Responses API with structured output) · `qrcode` · `lucide-react` · `geist` (fonts bundled, so builds work offline). The waiter screens were designed with Google Stitch and rebuilt in React.
 
 ## Install and run
 Requires Node.js 22+.
 
 ```bash
 npm install
-npm run setup:users          # creates .env.local with the admin and cook users (random passwords)
-# optional: set ANTHROPIC_API_KEY in .env.local (without it the AI falls back to the rule)
+cp .env.example .env.local   # set OPENAI_API_KEY (optional: without it the AI falls back to the rule)
+npm run setup:users          # optional: random PINs for admin, kitchen and waiters in .env.local
 npm run dev                   # http://localhost:3000
-npm test                      # engine, state and AI guardrail tests
+npm test
 ```
 
-## Sign in
+### Using real phones on the same Wi-Fi
+1. Set `ADMIN_PIN`, `KITCHEN_PIN`, `WAITER_PINS` (and ideally `AUTH_SECRET`) in `.env.local`, so a client's phone cannot open the staff screens.
+2. Run `npm run build`, then `npm start`.
+3. Open the staff screens through the laptop's network address, for example `http://192.168.1.20:3000/mesero`. The QR codes use the address you opened.
+4. Allow Node.js through the firewall if asked. Some public Wi-Fi networks block device-to-device traffic; a phone hotspot is an alternative.
 
-| User | Pages | Actions |
-|---|---|---|
-| Admin (`ADMIN_EMAIL`) | `/admin`, `/cocina`, `/barra`, `/mesero` | Everything: prices, reset, AI review, tickets |
-| Cook (`COOK_EMAIL`) | `/cocina`, `/barra`, `/mesero` | Move tickets forward |
-
-Emails and passwords are in `.env.local` (never committed). `/mesero` needs no login in this version, so anyone who can reach the app can place orders.
-
-## Supabase (optional, persistent and multi-device)
-
-1. In the SQL Editor run `supabase/sql/01_nucleo.sql` once, then `supabase/tests/escenario_demo.sql` (it must return `ESCENARIO OK`; it rolls back).
-2. In Authentication > Users create `admin@elvalle.test` and `cocina@elvalle.test`, then run `supabase/sql/02_usuarios.sql`.
-3. Set `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` in `.env.local` and restart. The service role key is server-only.
-
-Screens refresh by polling once per second (Supabase Realtime is not used by the web app yet).
+**NFC cards:** write the URL `http://<address>/m/<table>` to the tag as a URL (NDEF) record. Phones that support it open it in the browser.
 
 ## Live demo script (official case)
-1. Sign in as admin, open `/admin` and press **Reiniciar datos** (reset to the official initial data).
-2. Press **Caso: carne a 56 Bs/kg**. The costs and margins of the three dishes update: 12.52 / 17.00 / 10.43 Bs, with margins of 55.3% / 51.4% / 52.6%.
-3. In `/mesero`, enter orders #101, #102 and #103, or press **Cargar los 3 pedidos del caso** in admin.
-4. `/cocina` shows only the dishes and `/barra` only the drinks. Move the tickets forward.
-5. In `/admin`: beef is at 440 g and orange at 500 g (both alerts), 8 containers were used, and sales total 504 Bs.
-6. Press **Generar recomendación**. Compare the traditional rule with the AI proposal on the same metrics, then approve or reject.
+1. `/admin`: **Reiniciar datos**.
+2. `/admin`: **Caso: carne a 56 Bs/kg**. Costs become 12.52 / 17.00 / 10.43 Bs and margins 55.3% / 51.4% / 52.6%.
+3. Enter orders #101, #102 and #103 from `/mesero` → **Tomar pedido**, or press **Cargar los 3 pedidos del caso** in `/admin`.
+4. `/cocina` shows only dishes and `/barra` only drinks. Move the tickets forward.
+5. `/admin`: beef at 440 g and orange at 500 g (both alerts), 8 containers used, sales 504 Bs.
+6. `/admin`: **Generar recomendación**. Compare the rule and the AI on the same metrics, then approve or reject.
+7. Client flow: `/mesero` (Carlos) → **Mis mesas** → open table 5 → **Ver QR**. The phone shows the menu with the live availability from step 5. Order, approve in **Atención**, prepare in `/cocina` or `/barra`, serve, then **Cobrar**.
 
-All expected values are checked in `src/lib/domain/engine.test.ts` against `data/caso_practico.json`.
+**Cargar los 3 pedidos del caso** opens tables 1 and 3 automatically.
+
+Expected values are checked in `src/lib/domain/engine.test.ts` against `data/caso_practico.json`.
 
 ## AI evaluation (same case, same metrics)
-Each plan is scored by `evaluatePlan` (`src/lib/ai/rule.ts`) against the next-day forecast. The metrics are: supplies that run out, supplies below minimum at the next close, purchase cost, overbuying, and average dish margin.
+`evaluatePlan` (`src/lib/ai/rule.ts`) scores each plan against the next-day forecast: supplies that run out, supplies below minimum at the next close, purchase cost, overbuying and average dish margin.
 
-On the official case, with the estimated demand, the traditional rule lets **beef and orange run out** during the next service day and leaves **3 supplies below minimum**: beef, orange and potato. Potato is not flagged by the rule because it is still above minimum today. The tests in `src/lib/ai/ai.test.ts` cover:
-- the rule's gap;
-- the guardrails (invented IDs, bad quantities, price caps, costs recomputed);
-- the fallbacks when the AI is missing or fails;
-- that a forecast-aware plan closes the gap.
+On the official case, the traditional rule leaves **3 supplies below minimum** after the next service day: beef, orange and potato. The rule misses potato because it is still above minimum today. `src/lib/ai/ai.test.ts` covers that gap, the guardrails, the fallbacks, and that a forecast-aware plan closes the gap. Those tests use a stand-in planner.
+
+**Note:** the traditional rule now buys only up to the minimum, so beef and orange also run out in that forecast. The live results linked below were measured **before** this change, against restocking to the initial stock, and must be re-run before quoting rule figures.
+
+**Live model results** (5 runs, with limits): [`docs/evidence/ai-evaluation.md`](docs/evidence/ai-evaluation.md). In short, the AI beats the traditional rule, but its purchase quantities equal a simple forecast formula, and its price suggestions vary between runs.
 
 ## Data
-All data in [`data/`](data/) is the **official challenge dataset** provided by the organizers. It is synthetic business data with no personal data. See [`data/README.md`](data/README.md) for how ambiguities in the brief were interpreted.
+[`data/`](data/) holds the **official challenge dataset** from the organizers (synthetic business data, no personal data). See [`data/README.md`](data/README.md) for how ambiguities were interpreted.
+
+**Extra synthetic demo data:** the dataset has no waiters or tables. The waiter names and tables 1–6 in `src/lib/domain/staff.ts` are fictitious.
 
 ## Known limits
-- Without Supabase, state is in memory: one server process, reset on restart. The Supabase store has not yet been tested against a real project.
-- The demand baseline uses only two observed days, so it is a stated assumption, not a validated forecast.
+- Data is saved to a local JSON file (`.data/state.json`): one server process. It does not suit serverless hosting with several instances; a database store can implement the same `Store` interface.
+- PINs are set in the environment and meant for a prototype: no PIN management screen or per-person lockout.
+- Kitchen and bar can play a sound for new tickets (enabled with a button). No push notifications; the waiter sees counters while the app is open.
+- `supabase/` holds an alternative database schema for the core flow (inventory, costs, tickets). It is **not connected** to the app and does not cover client tables, approval or billing.
+- A confirmed order cannot be cancelled yet.
+- The demand baseline uses only the observed days (two in the official data), so it is a stated assumption, not a validated forecast.
 
 ## AI usage declaration
 See [`AI_USAGE.md`](AI_USAGE.md).

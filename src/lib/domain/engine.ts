@@ -115,3 +115,8 @@ export function deductOrder(c: Catalog, stock: Quantities, items: OrderItem[], m
   for (const [id, q] of Object.entries(consumed)) next[id] = next[id] - q;
   return { ok: true, stock: next, consumed };
 }
+
+/** Units of one product that the current stock can still cover. */
+export function maxUnits(c: Catalog, stock: Quantities, productId: string): number {
+  return Math.min(...c.recipes[productId].map((l) => Math.floor((stock[l.supply_id] + EPS) / l.qty)));
+}

@@ -1,8 +1,9 @@
 // Evidence for the AI module: the baseline, the guardrails and the fallback,
-// all on the official test case. A fake planner stands in for Claude.
+// all on the official test case. A fake planner stands in for the model.
 import { describe, expect, it } from "vitest";
 import { officialTestCase as tc } from "../domain/catalog";
-import { createInitialState, placeOrder, updateSupplyPrice, type AppState } from "../state/state";
+import { createInitialState, updateSupplyPrice, type AppState } from "../state/state";
+import { waiterOrder } from "../state/test-helpers";
 import { buildFacts } from "./facts";
 import { createRecommendation, type Planner } from "./recommend";
 import { evaluatePlan, traditionalPlan } from "./rule";
@@ -12,7 +13,7 @@ const NOW = "2026-11-28T12:30:00.000Z";
 
 function caseState(): AppState {
   let s = updateSupplyPrice(createInitialState(), "INS-01", 0.056, NOW);
-  for (const o of tc.orders) s = placeOrder(s, o.items, o.mode, NOW).state;
+  for (const o of tc.orders) s = waiterOrder(s, o.items, o.mode).state;
   return s;
 }
 
@@ -39,7 +40,7 @@ describe("traditional rule", () => {
     expect(plan.price_actions.every((a) => a.action === "keep")).toBe(true);
   });
 
-  it("misses what tomorrow needs: beef and orange run out, and potato ends below minimum (not even flagged today)", () => {
+  it("misses what tomorrow needs: beef, orange and potato end below minimum (potato is not even flagged today)", () => {
     const s = caseState();
     const f = buildFacts(s, NOW);
     const m = evaluatePlan(f, traditionalPlan(f), s.prices);
@@ -112,7 +113,7 @@ describe("recommendation flow", () => {
       price_actions: [{ product_id: "PROD-02", action: "raise", new_price_bs: 36, reason: "" }],
     });
     const rec = await createRecommendation(caseState(), NOW, planner);
-    expect(rec.source).toBe("claude");
+    expect(rec.source).toBe("ai");
     expect(rec.ai_metrics!.below_min_after).toEqual([]);
     expect(rec.rule.metrics.below_min_after.length).toBe(3);
     expect(rec.ai_metrics!.avg_dish_margin_pct).toBeGreaterThan(rec.rule.metrics.avg_dish_margin_pct);

@@ -71,10 +71,10 @@ function RecommendationView({ rec }: { rec: Recommendation }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="rounded-full bg-stone-100 px-2 py-0.5">{rec.id}</span>
-        <span className="rounded-full bg-stone-100 px-2 py-0.5">{rec.source === "claude" ? rec.model : t.rule}</span>
+        <span className="rounded-full bg-stone-100 px-2 py-0.5">{rec.source === "ai" ? rec.model : t.rule}</span>
         {rec.confidence && <span className="rounded-full bg-stone-100 px-2 py-0.5">{t.confidence}: {rec.confidence}</span>}
+        {rec.usage && <span className="rounded-full bg-stone-100 px-2 py-0.5">tokens: {rec.usage.input_tokens} in · {rec.usage.output_tokens} out</span>}
         {rec.ai && <StatusBadge rec={rec} />}
-        <span className="text-xs text-stone-500">{t.decisionOnly}</span>
       </div>
       {rec.error && <p className="rounded-lg bg-amber-100 p-3 text-sm text-amber-900">⚠️ {rec.error}</p>}
       {rec.ai && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-950">{rec.ai.summary}</p>}
@@ -113,7 +113,8 @@ function RecommendationView({ rec }: { rec: Recommendation }) {
       </details>
 
       {rec.status !== "pending" && rec.note && <p className="text-sm text-stone-600">{t.note}: “{rec.note}”</p>}
-      {reviewError && <p className="text-sm text-red-700">{reviewError}</p>}
+      {reviewError && <p role="alert" className="text-sm text-red-700">{reviewError}</p>}
+      {rec.status === "pending" && rec.ai && <p className="text-xs text-stone-500">{t.approveEffect}</p>}
       {rec.status === "pending" && rec.ai && (
         <div className="flex flex-wrap gap-2">
           <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder={t.note} aria-label={t.note} className="min-w-48 flex-1 rounded-lg border px-3 py-2 text-sm" />

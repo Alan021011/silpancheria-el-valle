@@ -4,18 +4,14 @@ import { usePathname } from "next/navigation";
 import { useApp } from "./app-context";
 
 export function Shell({ children }: { children: React.ReactNode }) {
-  const { t, lang, setLang, online, user } = useApp();
+  const { t, lang, setLang, online } = useApp();
   const path = usePathname();
   const links = [
     { href: "/mesero", label: t.waiter },
     { href: "/cocina", label: t.kitchen },
     { href: "/barra", label: t.bar },
     { href: "/admin", label: t.admin },
-  ].filter((l) => l.href === "/mesero" || user?.role === "admin" || (user?.role === "cocinero" && l.href !== "/admin"));
-  async function signOut() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    window.location.assign("/login");
-  }
+  ];
   return (
     <div className="min-h-full flex flex-col">
       <header className="sticky top-0 z-10 border-b border-amber-900/10 bg-amber-50/95 backdrop-blur">
@@ -39,18 +35,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <span className={`h-2 w-2 rounded-full ${online ? "bg-emerald-500" : "bg-red-500"}`} />
               {online ? "online" : "offline"}
             </span>
-            {user ? (
-              <>
-                <span className="hidden text-stone-600 sm:inline">{user.email}</span>
-                <button onClick={signOut} className="rounded-full border border-amber-900/20 px-3 py-1 text-amber-950 hover:bg-amber-100">
-                  {t.signOut}
-                </button>
-              </>
-            ) : (
-              <Link href="/login" className="rounded-full bg-amber-900 px-3 py-1 text-white">
-                {t.signIn}
-              </Link>
-            )}
             <button
               onClick={() => setLang(lang === "es" ? "en" : "es")}
               className="rounded-full border border-amber-900/20 px-3 py-1 font-medium text-amber-950 hover:bg-amber-100"

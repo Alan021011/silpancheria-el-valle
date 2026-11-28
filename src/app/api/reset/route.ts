@@ -1,12 +1,12 @@
 import { fail, ok } from "@/lib/api/respond";
-import { requireRole } from "@/lib/auth/guard";
+import { requireActor } from "@/lib/api/staff";
+import { requireRole } from "@/lib/auth/actor";
 import { getStore } from "@/lib/state/store";
 
 /** Restores the official initial data (used before each demo run). */
 export async function POST(req: Request) {
-  const auth = requireRole(req, "admin");
-  if (auth.denied) return auth.denied;
   try {
+    requireRole(await requireActor(req), "admin");
     await getStore().reset();
     return ok({ ok: true });
   } catch (e) {

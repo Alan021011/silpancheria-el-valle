@@ -1,20 +1,25 @@
-// Creates the two local demo users in .env.local with random passwords.
-// Keeps anything already in the file. .env.local is ignored by git.
-import { randomBytes } from "node:crypto";
+// Creates the staff PINs in .env.local (random, never committed).
+// Keeps any value already there. Admin, kitchen and the three demo waiters.
+import { randomBytes, randomInt } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const file = ".env.local";
-const current = existsSync(file) ? readFileSync(file, "utf8") : "";
+let text = existsSync(file) ? readFileSync(file, "utf8") : "";
+const pin = () => String(randomInt(0, 1_000_000)).padStart(6, "0");
 const wanted = {
   AUTH_SECRET: () => randomBytes(32).toString("hex"),
-  ADMIN_EMAIL: () => "admin@elvalle.test",
-  ADMIN_PASSWORD: () => randomBytes(6).toString("base64url"),
-  COOK_EMAIL: () => "cocina@elvalle.test",
-  COOK_PASSWORD: () => randomBytes(6).toString("base64url"),
+  ADMIN_PIN: pin,
+  KITCHEN_PIN: pin,
+  WAITER_PINS: () => ["carlos", "lucia", "marco"].map((id) => `${id}:${pin()}`).join(","),
 };
-const missing = Object.entries(wanted).filter(([k]) => !new RegExp(`^${k}=.+`, "m").test(current));
-if (missing.length) {
-  const added = missing.map(([k, make]) => `${k}=${make()}`).join("\n");
-  writeFileSync(file, `${current}${current && !current.endsWith("\n") ? "\n" : ""}${added}\n`);
+let added = 0;
+for (const [key, make] of Object.entries(wanted)) {
+  if (new RegExp(`^${key}=.+$`, "m").test(text)) continue;
+  const line = `${key}=${make()}`;
+  text = new RegExp(`^${key}=$`, "m").test(text)
+    ? text.replace(new RegExp(`^${key}=$`, "m"), line)
+    : `${text}${text && !text.endsWith("\n") ? "\n" : ""}${line}\n`;
+  added++;
 }
-console.log(missing.length ? `Listo. Abra ${file} para ver los usuarios y contraseñas.` : `Los usuarios ya existen en ${file}.`);
+if (added) writeFileSync(file, text);
+console.log(added ? `Listo. Abra ${file} para ver los PIN.` : `Los PIN ya existen en ${file}.`);

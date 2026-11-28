@@ -1,18 +1,26 @@
-// Redirects protected pages to the login screen. API routes check roles themselves.
+// With PINs configured, each role reaches only its own screens and APIs. The
+// route handlers check the finer rules (which table, which action). Public:
+// the table pages (/m/*), the client API, sign-in and /api/me.
 import { NextResponse, type NextRequest } from "next/server";
-import { sessionFrom, type Role } from "@/lib/auth/session";
+import type { Role } from "./lib/auth/actor";
+import { isProtected, readSession, SESSION_COOKIE } from "./lib/auth/session";
 
-const PAGES: Record<string, Role[]> = {
-  "/admin": ["admin"],
-  "/cocina": ["admin", "cocinero"],
-  "/barra": ["admin", "cocinero"],
+const ALLOWED: Record<Exclude<Role, "admin">, RegExp> = {
+  waiter: /^\/(mesero(\/|$)|api\/(state$|orders(\/|$)|tables(\/|$)|calls\/|bills$))/,
+  kitchen: /^\/((cocina|barra)(\/|$)|api\/(state$|orders\/))/,
 };
 
-export function proxy(request: NextRequest) {
-  const roles = PAGES[request.nextUrl.pathname];
-  const session = sessionFrom(request);
-  if (!roles || (session && roles.includes(session.role))) return NextResponse.next();
-  return NextResponse.redirect(new URL("/login", request.url));
+export async function proxy(req: NextRequest) {
+  if (!isProtected()) return NextResponse.next();
+  const path = req.nextUrl.pathname;
+  const actor = await readSession(req.cookies.get(SESSION_COOKIE)?.value);
+  if (actor && (actor.role === "admin" || ALLOWED[actor.role].test(path))) return NextResponse.next();
+  if (path.startsWith("/api/")) return Response.json({ error: "No tienes acceso" }, { status: actor ? 403 : 401 });
+  const login = new URL("/ingreso", req.url);
+  login.searchParams.set("next", path);
+  return NextResponse.redirect(login);
 }
 
-export const config = { matcher: ["/admin", "/cocina", "/barra"] };
+export const config = {
+  matcher: ["/mesero/:path*", "/cocina/:path*", "/barra/:path*", "/admin/:path*", "/api/((?!client/|staff-login|me$).*)"],
+};
