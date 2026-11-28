@@ -34,10 +34,16 @@ export interface ProductEconomics {
   margin_pct: number;
 }
 
-export function menuEconomics(c: Catalog, prices: Quantities): ProductEconomics[] {
+/** Sale price of a product, using an override map when the admin changed prices. */
+export function salePrice(c: Catalog, productId: string, menuPrices?: Quantities): number {
+  return menuPrices?.[productId] ?? product(c, productId).price_bs;
+}
+
+export function menuEconomics(c: Catalog, prices: Quantities, menuPrices?: Quantities): ProductEconomics[] {
   return c.products.map((p) => {
     const cost = productCost(c, p.id, prices);
-    return { product_id: p.id, price_bs: p.price_bs, cost_bs: cost, margin_pct: marginPct(p.price_bs, cost) };
+    const price = salePrice(c, p.id, menuPrices);
+    return { product_id: p.id, price_bs: price, cost_bs: cost, margin_pct: marginPct(price, cost) };
   });
 }
 
@@ -62,8 +68,8 @@ export function orderConsumption(c: Catalog, items: OrderItem[], mode: OrderMode
   return use;
 }
 
-export function orderTotal(c: Catalog, items: OrderItem[]): number {
-  return items.reduce((s, it) => s + product(c, it.product_id).price_bs * it.qty, 0);
+export function orderTotal(c: Catalog, items: OrderItem[], menuPrices?: Quantities): number {
+  return items.reduce((s, it) => s + salePrice(c, it.product_id, menuPrices) * it.qty, 0);
 }
 
 /** Splits an order into the areas that must prepare it. */
