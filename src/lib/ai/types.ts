@@ -78,7 +78,7 @@ export interface PlanMetrics {
   avg_dish_margin_pct: number;
 }
 
-export type RecommendationSource = "claude" | "rule-fallback";
+export type RecommendationSource = "ai" | "rule-fallback";
 
 export interface Recommendation {
   id: string;
@@ -87,6 +87,8 @@ export interface Recommendation {
   reviewed_at?: string;
   source: RecommendationSource;
   model?: string;
+  /** Tokens billed for this recommendation, as reported by the API. */
+  usage?: { input_tokens: number; output_tokens: number };
   error?: string;
   confidence?: "alta" | "media" | "baja";
   facts: Facts;

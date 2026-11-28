@@ -1,13 +1,13 @@
 // The only module that calls a language model. It receives precomputed facts
 // and returns a structured plan; it never touches stock or costs directly.
-import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import OpenAI from "openai";
+import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
 import type { Facts } from "./types";
-import type { RawPlan } from "./validate";
-import { MAX_RAISE } from "./validate";
+import { MAX_RAISE, type RawPlan } from "./validate";
 
-export const MODEL = "claude-opus-5-5";
+/** Override with OPENAI_MODEL, e.g. "gpt-6-luna" for a cheaper option. */
+export const modelName = () => process.env.OPENAI_MODEL || "gpt-6.2-sol";
 
 const PlanSchema = z.object({
   summary: z.string().describe("2-3 frases para el administrador, en español"),
@@ -30,7 +30,10 @@ const PlanSchema = z.object({
   ),
 });
 
-export type ModelPlan = RawPlan & { confidence: "alta" | "media" | "baja" };
+export interface ModelPlan extends RawPlan {
+  confidence: "alta" | "media" | "baja";
+  usage?: { input_tokens: number; output_tokens: number };
+}
 
 const SYSTEM = `Eres el asistente de compras y precios de "Silpanchería El Valle", un restaurante de Cochabamba (Bolivia).
 Recibes datos ya calculados por el sistema (stock, mínimos, necesidad prevista de la siguiente jornada, mermas, precios y márgenes).
@@ -39,15 +42,16 @@ Reglas:
 - Usa SOLO los datos recibidos. No inventes insumos, proveedores, precios ni ventas. Si un dato falta, dilo en el resumen.
 - Cantidades en la unidad de cada insumo (g, ml o unid).
 - Objetivo de compras: que ningún insumo se agote en la siguiente jornada y que termine la jornada sobre su stock mínimo (stock + compra - necesidad >= mínimo), sin comprar mucho más de eso. Si el precio de un insumo acaba de subir, evita acumular stock de más.
-- Precios del menú: puedes proponer subir un plato si su margen cayó claramente frente a su margen base por el alza de un insumo. Subida máxima ${MAX_RAISE * 100}% y en pasos de 0.50 Bs. Considera que en Cochabamba los clientes son sensibles al precio: si la caída es pequeña, mantén el precio y explica.
+- Precios del menú: puedes proponer subir un plato si su margen cayó claramente frente a su margen base por el alza de un insumo. Subida máxima ${MAX_RAISE * 100}% y en pasos de 0.50 Bs. Considera que los clientes pueden ser sensibles al precio: si la caída es pequeña, mantén el precio y explica.
 - Responde en español, claro y corto. Una persona revisará y aprobará tu propuesta.`;
 
 export function aiConfigured(): boolean {
-  return Boolean(process.env.ANTHROPIC_API_KEY);
+  return Boolean(process.env.OPENAI_API_KEY);
 }
 
-export async function planWithClaude(f: Facts, ruleSummary: string): Promise<ModelPlan> {
-  const client = new Anthropic();
+export async function planWithOpenAI(f: Facts, ruleSummary: string): Promise<ModelPlan> {
+  const client = new OpenAI({ timeout: 45_000, maxRetries: 1 });
+  // Only aggregated business figures are sent: no client or staff data.
   const facts = {
     supplies: f.supplies.map((s) => ({
       ...s,
@@ -68,23 +72,19 @@ export async function planWithClaude(f: Facts, ruleSummary: string): Promise<Mod
     sales_today_bs: f.sales_today_bs,
   };
 
-  const response = await client.beta.messages.parse({
-    model: MODEL,
-    max_tokens: 16000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    output_config: { effort: "medium", format: betaZodOutputFormat(PlanSchema) },
-    system: SYSTEM,
-    messages: [
-      {
-        role: "user",
-        content: `Datos del negocio (JSON):\n${JSON.stringify(facts)}\n\nRegla tradicional del restaurante, para comparar: ${ruleSummary}\n\nPropón el plan de compras para la siguiente jornada y los ajustes de precio del menú.`,
-      },
-    ],
+  const response = await client.responses.parse({
+    model: modelName(),
+    store: false,
+    reasoning: { effort: "low" },
+    max_output_tokens: 8000,
+    instructions: SYSTEM,
+    input: `Datos del negocio (JSON):\n${JSON.stringify(facts)}\n\nRegla tradicional del restaurante, para comparar: ${ruleSummary}\n\nPropón el plan de compras para la siguiente jornada y los ajustes de precio del menú.`,
+    text: { format: zodTextFormat(PlanSchema, "purchase_plan") },
   });
 
-  if (response.stop_reason === "refusal") throw new Error("El modelo rechazó la solicitud");
-  if (response.stop_reason === "max_tokens") throw new Error("Respuesta del modelo incompleta");
-  if (!response.parsed_output) throw new Error("La respuesta del modelo no cumplió el formato");
-  return response.parsed_output;
+  if (response.status === "incomplete") throw new Error("Respuesta del modelo incompleta");
+  // Null when the model refuses or the output does not match the schema.
+  if (!response.output_parsed) throw new Error("El modelo no devolvió un plan válido");
+  const u = response.usage;
+  return { ...response.output_parsed, usage: u ? { input_tokens: u.input_tokens, output_tokens: u.output_tokens } : undefined };
 }

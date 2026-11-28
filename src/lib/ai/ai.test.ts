@@ -1,5 +1,5 @@
 // Evidence for the AI module: the baseline, the guardrails and the fallback,
-// all on the official test case. A fake planner stands in for Claude.
+// all on the official test case. A fake planner stands in for the model.
 import { describe, expect, it } from "vitest";
 import { officialTestCase as tc } from "../domain/catalog";
 import { createInitialState, placeOrder, updateSupplyPrice, type AppState } from "../state/state";
@@ -112,7 +112,7 @@ describe("recommendation flow", () => {
       price_actions: [{ product_id: "PROD-02", action: "raise", new_price_bs: 36, reason: "" }],
     });
     const rec = await createRecommendation(caseState(), NOW, planner);
-    expect(rec.source).toBe("claude");
+    expect(rec.source).toBe("ai");
     expect(rec.ai_metrics!.below_min_after).toEqual([]);
     expect(rec.rule.metrics.below_min_after.length).toBe(3);
     expect(rec.ai_metrics!.avg_dish_margin_pct).toBeGreaterThan(rec.rule.metrics.avg_dish_margin_pct);
