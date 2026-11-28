@@ -17,9 +17,10 @@ export default function Admin() {
   if (!state) return <p>…</p>;
 
   const alerts = stockAlerts(catalog, state.stock);
-  const sales = state.orders.reduce((s, o) => s + o.total_bs, 0);
+  const confirmed = state.orders.filter((o) => o.status === "confirmed");
+  const sales = confirmed.reduce((s, o) => s + o.total_bs, 0);
   const used: Record<string, number> = {};
-  for (const o of state.orders) for (const [id, q] of Object.entries(o.consumed)) used[id] = (used[id] ?? 0) + q;
+  for (const o of confirmed) for (const [id, q] of Object.entries(o.consumed)) used[id] = (used[id] ?? 0) + q;
 
   const run = async (fn: () => Promise<unknown>) => {
     setMsg(null);
@@ -51,7 +52,7 @@ export default function Admin() {
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Card><div className="text-sm text-stone-500">{t.sales}</div><div className="num text-3xl font-bold">{bs(sales)}</div></Card>
-        <Card><div className="text-sm text-stone-500">{t.orders}</div><div className="num text-3xl font-bold">{state.orders.length}</div></Card>
+        <Card><div className="text-sm text-stone-500">{t.orders}</div><div className="num text-3xl font-bold">{confirmed.length}</div></Card>
         <Card className={alerts.length ? "border-red-300 bg-red-50" : ""}>
           <div className="text-sm text-stone-500">{t.alerts}</div>
           <div className="num text-3xl font-bold">{alerts.length}</div>
