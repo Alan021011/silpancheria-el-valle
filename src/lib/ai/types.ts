@@ -38,6 +38,8 @@ export interface SupplyFacts {
   unit_price_bs: number;
   /** Change from the first recorded price to the current one, in %. */
   price_change_pct: number;
+  /** Change made by the latest price update in the app, in % (0 if none). */
+  latest_change_pct: number;
   used_today: number;
   waste_per_day: number;
   /** Forecast use for the next service day, including average waste. */
@@ -93,6 +95,8 @@ export interface Recommendation {
   confidence?: "alta" | "media" | "baja";
   facts: Facts;
   rule: { plan: Plan; metrics: PlanMetrics };
+  /** Forecast formula without AI. Missing in recommendations saved before it existed. */
+  formula?: { plan: Plan; metrics: PlanMetrics };
   ai: Plan | null;
   ai_metrics: PlanMetrics | null;
   /** Problems found when validating the model output (items dropped or fixed). */

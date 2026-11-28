@@ -9,6 +9,7 @@ import { cents, PAY_METHODS } from "@/lib/state/model";
 const TEXT = {
   es: {
     floor: "Mesas y meseros",
+    table: "Mesa",
     card: "Enlace para la tarjeta NFC / QR impreso",
     none: "Sin mesero",
     cash: "Cierre de caja",
@@ -25,6 +26,7 @@ const TEXT = {
   },
   en: {
     floor: "Tables and waiters",
+    table: "Table",
     card: "Link for the NFC card / printed QR",
     none: "No waiter",
     cash: "Cash summary",
@@ -58,13 +60,15 @@ export function FloorPanel({ run }: { run: (fn: () => Promise<unknown>) => void 
           <tbody>
             {TABLE_NUMBERS.map((table) => (
               <tr key={table} className="border-t first:border-0">
-                <td className="py-2 font-semibold">Mesa {table}</td>
+                <td className="py-2 font-semibold">
+                  {x.table} {table}
+                </td>
                 <td>
                   <select
                     value={state.assignments[table] ?? ""}
                     onChange={(e) => run(() => call("/api/assignments", "POST", { table, waiter_id: e.target.value || null }))}
                     className="rounded-lg border bg-white px-2 py-1.5"
-                    aria-label={`Mesa ${table}`}
+                    aria-label={`${x.table} ${table}`}
                   >
                     <option value="">{x.none}</option>
                     {demoWaiters.map((w) => (

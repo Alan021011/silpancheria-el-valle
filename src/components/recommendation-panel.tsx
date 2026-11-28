@@ -2,7 +2,37 @@
 import { useState } from "react";
 import { useApp } from "./app-context";
 import { bs, Card, fmtQty } from "./shell";
+import { differingPurchases } from "@/lib/ai/compare";
 import type { Plan, PlanMetrics, Recommendation } from "@/lib/ai/types";
+
+const TEXT = {
+  es: {
+    formula: "Fórmula (sin IA)",
+    same: "En este caso la IA propone comprar las mismas cantidades que la fórmula (diferencia de hasta 1%). Lo que añade son los ajustes de precio y la explicación.",
+    differs: (n: number) => `La IA compra una cantidad distinta a la fórmula en ${n} insumo(s).`,
+    ruleWhy: "Bajo el mínimo: reponer hasta el stock inicial.",
+    formulaWhy: "Necesidad prevista + mínimo − stock actual.",
+    method: "Demanda: promedio simple de unidades vendidas por día observado (historial del reto y pedidos de la app), más la merma diaria promedio.",
+    days: "Días observados",
+    takeaway: "Platos para llevar",
+    changes: (name: string, latest: string, start: string) => `${name}: ${latest}% en el último cambio y ${start}% desde el primer precio del historial. La IA recibe los dos.`,
+    aiLanguage: "",
+    when: { hoy: "hoy", "mañana": "mañana", "esta semana": "esta semana" } as Record<string, string>,
+  },
+  en: {
+    formula: "Formula (no AI)",
+    same: "In this case the AI proposes the same purchase quantities as the formula (within 1%). What it adds is the price changes and the explanation.",
+    differs: (n: number) => `The AI buys a different quantity than the formula for ${n} supply(ies).`,
+    ruleWhy: "Below minimum: restock to the starting stock.",
+    formulaWhy: "Forecast need + minimum − current stock.",
+    method: "Demand: simple average of units sold per observed day (challenge history and app orders), plus average daily waste.",
+    days: "Observed days",
+    takeaway: "Takeaway dishes",
+    changes: (name: string, latest: string, start: string) => `${name}: ${latest}% in the latest update and ${start}% since the first price on record. The AI receives both.`,
+    aiLanguage: "The AI writes its explanation in Spanish.",
+    when: { hoy: "today", "mañana": "tomorrow", "esta semana": "this week" } as Record<string, string>,
+  },
+};
 
 export function RecommendationPanel() {
   const { t, state, call } = useApp();
@@ -39,7 +69,10 @@ export function RecommendationPanel() {
 }
 
 function RecommendationView({ rec }: { rec: Recommendation }) {
-  const { t, call } = useApp();
+  const { t, call, lang, supplyName } = useApp();
+  const x = TEXT[lang];
+  const formula = rec.formula;
+  const changed = rec.facts.supplies.filter((s) => Math.abs(s.latest_change_pct ?? 0) > 0.005);
   const rows: { label: string; get: (m: PlanMetrics) => string; better: (a: PlanMetrics, b: PlanMetrics) => boolean }[] = [
     { label: t.stockouts, get: (m) => String(m.stockouts.length), better: (a, b) => a.stockouts.length < b.stockouts.length },
     { label: t.belowMin, get: (m) => String(m.below_min_after.length), better: (a, b) => a.below_min_after.length < b.below_min_after.length },
@@ -59,25 +92,43 @@ function RecommendationView({ rec }: { rec: Recommendation }) {
         {rec.ai && <StatusBadge rec={rec} />}
       </div>
       {rec.error && <p className="rounded-lg bg-amber-100 p-3 text-sm text-amber-900">⚠️ {rec.error}</p>}
-      {rec.ai && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-950">{rec.ai.summary}</p>}
+      {rec.ai && (
+        <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-950">
+          {rec.ai.summary}
+          {x.aiLanguage && <span className="mt-1 block text-xs text-stone-600">{x.aiLanguage}</span>}
+        </p>
+      )}
 
       <table className="num w-full text-sm">
         <thead className="text-left text-stone-500">
-          <tr><th className="py-1">{t.metric}</th><th>{t.rule}</th>{ai && <th>{t.aiPlan}</th>}</tr>
+          <tr><th className="py-1">{t.metric}</th><th>{t.rule}</th>{formula && <th>{x.formula}</th>}{ai && <th>{t.aiPlan}</th>}</tr>
         </thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.label} className="border-t">
               <td className="py-1.5">{r.label}</td>
               <td>{r.get(rec.rule.metrics)}</td>
+              {formula && <td>{r.get(formula.metrics)}</td>}
               {ai && <td className={r.better(ai, rec.rule.metrics) ? "font-bold text-emerald-700" : ""}>{r.get(ai)}</td>}
             </tr>
           ))}
         </tbody>
       </table>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <PlanView title={t.rule} plan={rec.rule.plan} />
+      {rec.ai && formula && (
+        <p className="rounded-lg bg-stone-100 p-3 text-sm">
+          {differingPurchases(rec.ai, formula.plan) === 0 ? x.same : x.differs(differingPurchases(rec.ai, formula.plan))}
+        </p>
+      )}
+      {changed.map((s) => (
+        <p key={s.supply_id} className="text-sm text-stone-700">
+          {x.changes(supplyName(s.supply_id), s.latest_change_pct.toFixed(2), s.price_change_pct.toFixed(2))}
+        </p>
+      ))}
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <PlanView title={t.rule} plan={rec.rule.plan} why={x.ruleWhy} />
+        {formula && <PlanView title={x.formula} plan={formula.plan} why={x.formulaWhy} />}
         {rec.ai && <PlanView title={t.aiPlan} plan={rec.ai} highlight />}
       </div>
 
@@ -90,8 +141,10 @@ function RecommendationView({ rec }: { rec: Recommendation }) {
 
       <details className="text-sm text-stone-600">
         <summary className="cursor-pointer">{t.assumptions}</summary>
-        <p className="mt-2">{rec.facts.demand_method}</p>
-        <p>Días observados: {rec.facts.days_observed.join(", ")} · Para llevar: {(rec.facts.takeaway_dish_share * 100).toFixed(0)}% de platos</p>
+        <p className="mt-2">{x.method}</p>
+        <p>
+          {x.days}: {rec.facts.days_observed.join(", ")} · {x.takeaway}: {(rec.facts.takeaway_dish_share * 100).toFixed(0)}%
+        </p>
       </details>
 
       {rec.status === "pending" && rec.ai && (
@@ -119,19 +172,21 @@ function StatusBadge({ rec }: { rec: Recommendation }) {
   return <span className={`rounded-full px-2 py-0.5 ${cls}`}>{label}</span>;
 }
 
-function PlanView({ title, plan, highlight }: { title: string; plan: Plan; highlight?: boolean }) {
-  const { t, supplyName, productName } = useApp();
+/** `why` replaces the per-line reasons of the plans that code produces, so they translate. */
+function PlanView({ title, plan, highlight, why }: { title: string; plan: Plan; highlight?: boolean; why?: string }) {
+  const { t, supplyName, productName, lang } = useApp();
   const raises = plan.price_actions.filter((a) => a.action === "raise");
   return (
     <div className={`rounded-xl border p-3 ${highlight ? "border-emerald-300" : "border-stone-200"}`}>
       <h3 className="mb-2 font-semibold">{title}</h3>
+      {why && <p className="mb-2 text-xs text-stone-600">{why}</p>}
       <div className="text-xs font-semibold uppercase text-stone-500">{t.purchases}</div>
       {plan.purchases.length === 0 ? <p className="text-sm">{t.none}</p> : (
         <ul className="mb-3 space-y-1 text-sm">
           {plan.purchases.map((p) => (
             <li key={p.supply_id}>
-              <b>{supplyName(p.supply_id)}</b>: {fmtQty(p.qty, p.unit)} · {p.when} · {bs(p.est_cost_bs)}
-              {p.reason && <div className="text-xs text-stone-500">{p.reason}</div>}
+              <b>{supplyName(p.supply_id)}</b>: {fmtQty(p.qty, p.unit)} · {TEXT[lang].when[p.when] ?? p.when} · {bs(p.est_cost_bs)}
+              {!why && p.reason && <div className="text-xs text-stone-500">{p.reason}</div>}
             </li>
           ))}
         </ul>

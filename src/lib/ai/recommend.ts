@@ -3,7 +3,7 @@
 import type { AppState } from "../state/state";
 import { aiConfigured, modelName, planWithOpenAI, type ModelPlan } from "./openai";
 import { buildFacts } from "./facts";
-import { evaluatePlan, traditionalPlan } from "./rule";
+import { evaluatePlan, formulaPlan, traditionalPlan } from "./rule";
 import type { Recommendation } from "./types";
 import { validatePlan } from "./validate";
 
@@ -16,12 +16,14 @@ export async function createRecommendation(
 ): Promise<Recommendation> {
   const facts = buildFacts(s, now);
   const rulePlan = traditionalPlan(facts);
+  const formula = formulaPlan(facts);
   const base = {
     id: `REC-${Date.parse(now)}`,
     created_at: now,
     status: "pending" as const,
     facts,
     rule: { plan: rulePlan, metrics: evaluatePlan(facts, rulePlan, s.prices) },
+    formula: { plan: formula, metrics: evaluatePlan(facts, formula, s.prices) },
   };
 
   if (!planner) {

@@ -4,6 +4,8 @@ import { marginPct, productCost } from "../domain/engine";
 import type { Quantities } from "../domain/types";
 import type { Facts, Plan, PlanMetrics } from "./types";
 
+export { differingPurchases } from "./compare";
+
 /**
  * What a restaurant typically does by hand: when a supply drops below its
  * minimum, buy back up to the initial stock level. Menu prices stay the same.
@@ -27,6 +29,33 @@ export function traditionalPlan(f: Facts): Plan {
     purchases,
     price_actions: f.products.map((p) => ({ product_id: p.product_id, action: "keep" as const, new_price_bs: null, reason: "Regla tradicional: no cambiar precios." })),
     summary: "Reponer al stock inicial todo lo que está bajo el mínimo; mantener precios.",
+  };
+}
+
+/**
+ * Second baseline without AI: buy exactly what covers tomorrow's forecast plus
+ * the minimum stock, and keep prices. It shows what the model adds beyond a formula.
+ */
+export function formulaPlan(f: Facts): Plan {
+  const purchases = f.supplies.flatMap((s) => {
+    const qty = Math.ceil(s.need_next_day + s.min_stock - s.stock - 1e-6);
+    if (qty <= 0) return [];
+    return [
+      {
+        supply_id: s.supply_id,
+        qty,
+        unit: s.unit,
+        supplier_id: s.supplier_id,
+        when: "hoy" as const,
+        est_cost_bs: qty * s.unit_price_bs,
+        reason: "Necesidad prevista + stock mínimo - stock actual.",
+      },
+    ];
+  });
+  return {
+    purchases,
+    price_actions: f.products.map((p) => ({ product_id: p.product_id, action: "keep" as const, new_price_bs: null, reason: "La fórmula no decide precios." })),
+    summary: "Comprar lo que falta para cubrir mañana y terminar sobre el mínimo; mantener precios.",
   };
 }
 

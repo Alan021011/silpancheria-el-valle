@@ -65,6 +65,7 @@ export function buildFacts(s: AppState, now: string): Facts {
     const history = priceHistoryData.filter((h) => h.supply_id === sup.id).sort((a, b) => a.date.localeCompare(b.date));
     const first = history[0]?.unit_price_bs ?? sup.unit_cost_bs;
     const current = s.prices[sup.id];
+    const latest = s.priceLog.filter((c) => c.supply_id === sup.id).at(-1);
     return {
       supply_id: sup.id,
       name: sup.name,
@@ -75,6 +76,7 @@ export function buildFacts(s: AppState, now: string): Facts {
       initial_stock: sup.initial_stock,
       unit_price_bs: current,
       price_change_pct: ((current - first) / first) * 100,
+      latest_change_pct: latest ? ((latest.to_bs - latest.from_bs) / latest.from_bs) * 100 : 0,
       used_today: usedToday[sup.id] ?? 0,
       waste_per_day: wastePerDay,
       need_next_day: need,

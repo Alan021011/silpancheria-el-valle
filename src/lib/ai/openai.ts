@@ -41,6 +41,7 @@ Recibes datos ya calculados por el sistema (stock, mínimos, necesidad prevista 
 Reglas:
 - Usa SOLO los datos recibidos. No inventes insumos, proveedores, precios ni ventas. Si un dato falta, dilo en el resumen.
 - Cantidades en la unidad de cada insumo (g, ml o unid).
+- price_change_pct se mide desde el primer precio del historial; latest_change_pct es el último cambio de precio registrado. Al citar una variación, di respecto a cuál de los dos.
 - Objetivo de compras: que ningún insumo se agote en la siguiente jornada y que termine la jornada sobre su stock mínimo (stock + compra - necesidad >= mínimo), sin comprar mucho más de eso. Si el precio de un insumo acaba de subir, evita acumular stock de más.
 - Precios del menú: puedes proponer subir un plato si su margen cayó claramente frente a su margen base por el alza de un insumo. Subida máxima ${MAX_RAISE * 100}% y en pasos de 0.50 Bs. Considera que los clientes pueden ser sensibles al precio: si la caída es pequeña, mantén el precio y explica.
 - Responde en español, claro y corto. Una persona revisará y aprobará tu propuesta.`;
@@ -58,6 +59,7 @@ export async function planWithOpenAI(f: Facts, ruleSummary: string): Promise<Mod
       need_next_day: Math.round(s.need_next_day),
       waste_per_day: Math.round(s.waste_per_day),
       price_change_pct: Number(s.price_change_pct.toFixed(2)),
+      latest_change_pct: Number(s.latest_change_pct.toFixed(2)),
       days_of_cover: s.days_of_cover === null ? null : Number(s.days_of_cover.toFixed(2)),
     })),
     products: f.products.map((p) => ({

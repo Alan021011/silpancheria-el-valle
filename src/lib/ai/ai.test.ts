@@ -6,7 +6,7 @@ import { createInitialState, updateSupplyPrice, type AppState } from "../state/s
 import { waiterOrder } from "../state/test-helpers";
 import { buildFacts } from "./facts";
 import { createRecommendation, type Planner } from "./recommend";
-import { evaluatePlan, traditionalPlan } from "./rule";
+import { differingPurchases, evaluatePlan, formulaPlan, traditionalPlan } from "./rule";
 import { validatePlan } from "./validate";
 
 const NOW = "2026-11-28T12:30:00.000Z";
@@ -24,6 +24,7 @@ describe("facts", () => {
     expect(beef.stock).toBe(440);
     expect(beef.used_today).toBe(2060);
     expect(beef.price_change_pct).toBeCloseTo(21.74, 2); // 46 -> 56 Bs/kg since the start of the month
+    expect(beef.latest_change_pct).toBeCloseTo(16.67, 2); // 48 -> 56, the update of the case
     expect(f.days_observed).toEqual(["2026-11-27", "2026-11-28"]);
     expect(f.sales_today_bs).toBe(504);
   });
@@ -46,6 +47,29 @@ describe("traditional rule", () => {
     const m = evaluatePlan(f, traditionalPlan(f), s.prices);
     expect(m.stockouts).toEqual([]);
     expect(m.below_min_after).toEqual(["INS-01", "INS-03", "INS-11"]);
+  });
+});
+
+describe("forecast formula (second baseline, no AI)", () => {
+  const s = caseState();
+  const f = buildFacts(s, NOW);
+  const plan = formulaPlan(f);
+  const m = evaluatePlan(f, plan, s.prices);
+
+  it("leaves nothing below minimum, which the traditional rule does not", () => {
+    expect(plan.purchases.map((p) => p.supply_id)).toEqual(["INS-01", "INS-03", "INS-11"]);
+    expect(m.below_min_after).toEqual([]);
+    expect(m.purchase_cost_bs).toBeCloseTo(175.08, 1);
+  });
+
+  it("is reported next to every recommendation", async () => {
+    const rec = await createRecommendation(s, NOW, null);
+    expect(rec.formula!.metrics).toEqual(m);
+  });
+
+  it("counts the supplies another plan buys differently", () => {
+    expect(differingPurchases(plan, plan)).toBe(0);
+    expect(differingPurchases(plan, traditionalPlan(f))).toBeGreaterThan(0);
   });
 });
 
