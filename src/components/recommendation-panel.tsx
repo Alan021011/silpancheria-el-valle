@@ -55,7 +55,7 @@ function RecommendationView({ rec }: { rec: Recommendation }) {
         <span className="rounded-full bg-stone-100 px-2 py-0.5">{rec.id}</span>
         <span className="rounded-full bg-stone-100 px-2 py-0.5">{rec.source === "claude" ? rec.model : t.rule}</span>
         {rec.confidence && <span className="rounded-full bg-stone-100 px-2 py-0.5">{t.confidence}: {rec.confidence}</span>}
-        <StatusBadge rec={rec} />
+        {rec.ai && <StatusBadge rec={rec} />}
       </div>
       {rec.error && <p className="rounded-lg bg-amber-100 p-3 text-sm text-amber-900">⚠️ {rec.error}</p>}
       {rec.ai && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-950">{rec.ai.summary}</p>}
