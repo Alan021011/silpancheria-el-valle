@@ -33,7 +33,21 @@ export function RecommendationPanel() {
     >
       <p className="mb-4 text-sm text-stone-600">{t.aiDesc}</p>
       {err && <p className="mb-3 text-sm text-red-700">{err}</p>}
-      {rec && <RecommendationView rec={rec} />}
+      {rec && <RecommendationView key={rec.id} rec={rec} />}
+      {(state?.recommendations.length ?? 0) > 1 && (
+        <div className="mt-4 text-sm">
+          <h3 className="font-semibold">{t.history}</h3>
+          <ul>
+            {state!.recommendations.slice(1).map((r) => (
+              <li key={r.id} className="flex flex-wrap gap-2 border-t py-1">
+                <span>{new Date(r.created_at).toLocaleString("es-BO")}</span>
+                <span>{r.status === "pending" ? t.pending : r.status === "approved" ? t.approved : t.rejected}</span>
+                {r.note && <span className="text-stone-500">“{r.note}”</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </Card>
   );
 }
@@ -48,6 +62,10 @@ function RecommendationView({ rec }: { rec: Recommendation }) {
     { label: t.avgMargin, get: (m) => `${m.avg_dish_margin_pct.toFixed(1)}%`, better: (a, b) => a.avg_dish_margin_pct > b.avg_dish_margin_pct + 0.01 },
   ];
   const ai = rec.ai_metrics;
+  const [note, setNote] = useState("");
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  const review = (decision: "approved" | "rejected") =>
+    call(`/api/recommendations/${rec.id}`, "PATCH", { decision, note }).catch((e) => setReviewError((e as Error).message));
 
   return (
     <div className="space-y-4">
@@ -56,6 +74,7 @@ function RecommendationView({ rec }: { rec: Recommendation }) {
         <span className="rounded-full bg-stone-100 px-2 py-0.5">{rec.source === "claude" ? rec.model : t.rule}</span>
         {rec.confidence && <span className="rounded-full bg-stone-100 px-2 py-0.5">{t.confidence}: {rec.confidence}</span>}
         {rec.ai && <StatusBadge rec={rec} />}
+        <span className="text-xs text-stone-500">{t.decisionOnly}</span>
       </div>
       {rec.error && <p className="rounded-lg bg-amber-100 p-3 text-sm text-amber-900">⚠️ {rec.error}</p>}
       {rec.ai && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-950">{rec.ai.summary}</p>}
@@ -93,12 +112,15 @@ function RecommendationView({ rec }: { rec: Recommendation }) {
         <p>Días observados: {rec.facts.days_observed.join(", ")} · Para llevar: {(rec.facts.takeaway_dish_share * 100).toFixed(0)}% de platos</p>
       </details>
 
+      {rec.status !== "pending" && rec.note && <p className="text-sm text-stone-600">{t.note}: “{rec.note}”</p>}
+      {reviewError && <p className="text-sm text-red-700">{reviewError}</p>}
       {rec.status === "pending" && rec.ai && (
-        <div className="flex gap-2">
-          <button onClick={() => call(`/api/recommendations/${rec.id}`, "PATCH", { decision: "approved" })} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">
+        <div className="flex flex-wrap gap-2">
+          <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder={t.note} aria-label={t.note} className="min-w-48 flex-1 rounded-lg border px-3 py-2 text-sm" />
+          <button onClick={() => review("approved")} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">
             ✓ {t.approve}
           </button>
-          <button onClick={() => call(`/api/recommendations/${rec.id}`, "PATCH", { decision: "rejected" })} className="rounded-lg border border-red-300 px-4 py-2 text-sm text-red-700">
+          <button onClick={() => review("rejected")} className="rounded-lg border border-red-300 px-4 py-2 text-sm text-red-700">
             ✕ {t.reject}
           </button>
         </div>

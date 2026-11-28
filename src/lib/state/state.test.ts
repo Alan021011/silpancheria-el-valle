@@ -42,11 +42,18 @@ describe("prices and human review", () => {
     ai: { purchases: [], summary: "", price_actions: [{ product_id: "PROD-01", action: "raise", new_price_bs: 29, reason: "" }] },
   } as unknown as Recommendation;
 
-  it("applies menu prices only when the admin approves", () => {
+  it("records the admin decision and note without touching prices or stock", () => {
     const s = addRecommendation(createInitialState(), rec);
-    expect(reviewRecommendation(s, "REC-1", "rejected", NOW).menuPrices["PROD-01"]).toBe(28);
-    const approved = reviewRecommendation(s, "REC-1", "approved", NOW);
-    expect(approved.menuPrices["PROD-01"]).toBe(29);
-    expect(() => reviewRecommendation(approved, "REC-1", "approved", NOW)).toThrow();
+    const approved = reviewRecommendation(s, "REC-1", "approved", NOW, "  Compro mañana ");
+    expect(approved.recommendations[0]).toMatchObject({ status: "approved", note: "Compro mañana" });
+    expect(approved.menuPrices).toEqual(s.menuPrices);
+    expect(approved.stock).toEqual(s.stock);
+    expect(() => reviewRecommendation(approved, "REC-1", "rejected", NOW)).toThrow();
+  });
+
+  it("does not let a double click skip a step", () => {
+    let s = placeOrder(createInitialState(), [{ product_id: "PROD-05", qty: 1 }], "Mesa 1", NOW).state;
+    s = advanceTicket(s, "PED-101", "Barra", NOW, "Pendiente");
+    expect(() => advanceTicket(s, "PED-101", "Barra", NOW, "Pendiente")).toThrow();
   });
 });

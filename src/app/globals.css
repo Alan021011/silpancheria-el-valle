@@ -12,3 +12,8 @@ body {
 .num {
   font-variant-numeric: tabular-nums;
 }
+
+html {
+  background: #fffcf2;
+  color-scheme: light;
+}

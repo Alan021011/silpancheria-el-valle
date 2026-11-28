@@ -6,13 +6,13 @@ import type { Facts, Plan, PlanMetrics } from "./types";
 
 /**
  * What a restaurant typically does by hand: when a supply drops below its
- * minimum, buy back up to the initial stock level. Menu prices stay the same.
+ * minimum, buy only up to that minimum. Menu prices stay the same.
  */
 export function traditionalPlan(f: Facts): Plan {
   const purchases = f.supplies
     .filter((s) => s.stock < s.min_stock)
     .map((s) => {
-      const qty = s.initial_stock - s.stock;
+      const qty = s.min_stock - s.stock;
       return {
         supply_id: s.supply_id,
         qty,
@@ -20,13 +20,13 @@ export function traditionalPlan(f: Facts): Plan {
         supplier_id: s.supplier_id,
         when: "hoy" as const,
         est_cost_bs: qty * s.unit_price_bs,
-        reason: "Bajo el stock mínimo: reponer hasta el stock inicial.",
+        reason: "Bajo el stock mínimo: comprar hasta llegar al mínimo.",
       };
     });
   return {
     purchases,
     price_actions: f.products.map((p) => ({ product_id: p.product_id, action: "keep" as const, new_price_bs: null, reason: "Regla tradicional: no cambiar precios." })),
-    summary: "Reponer al stock inicial todo lo que está bajo el mínimo; mantener precios.",
+    summary: "Comprar hasta el stock mínimo todo lo que esté por debajo; mantener precios.",
   };
 }
 

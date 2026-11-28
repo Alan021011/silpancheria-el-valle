@@ -1,18 +1,15 @@
 import { body, fail, ok } from "@/lib/api/respond";
 import type { OrderItem } from "@/lib/domain/types";
-import { placeOrder, type Order } from "@/lib/state/state";
+import { DomainError } from "@/lib/state/state";
 import { getStore } from "@/lib/state/store";
 
+/** Open on purpose: the waiter screen has no login in this version. */
 export async function POST(req: Request) {
   try {
     const { items, mode } = await body<{ items: OrderItem[]; mode: string }>(req);
-    let order: Order | undefined;
-    await getStore().update((s) => {
-      const r = placeOrder(s, items ?? [], String(mode ?? ""), new Date().toISOString());
-      order = r.order;
-      return r.state;
-    });
-    return ok(order, 201);
+    if (!Array.isArray(items)) throw new DomainError("El pedido está vacío");
+    const order = await getStore().placeOrder(items, String(mode ?? ""));
+    return ok({ ...order, unit_costs: {} }, 201);
   } catch (e) {
     return fail(e);
   }

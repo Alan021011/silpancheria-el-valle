@@ -85,6 +85,7 @@ export interface Recommendation {
   created_at: string;
   status: "pending" | "approved" | "rejected";
   reviewed_at?: string;
+  note?: string;
   source: RecommendationSource;
   model?: string;
   error?: string;

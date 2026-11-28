@@ -6,8 +6,14 @@ import { catalog } from "@/lib/domain/catalog";
 import { dict, productNameEn, supplyNameEn, type Lang } from "@/lib/i18n";
 import type { AppState } from "@/lib/state/state";
 
+export interface User {
+  email: string;
+  role: "admin" | "cocinero";
+}
+
 interface Ctx {
   state: AppState | null;
+  user: User | null;
   online: boolean;
   lang: Lang;
   setLang: (l: Lang) => void;
@@ -36,6 +42,13 @@ function subscribeLang(cb: () => void) {
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AppState | null>(null);
   const [online, setOnline] = useState(true);
+  const [user, setUser] = useState<User | null>(null);
+  useEffect(() => {
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((r) => r.json())
+      .then(setUser)
+      .catch(() => undefined);
+  }, []);
   const lang = useSyncExternalStore(subscribeLang, readLang, () => "es" as Lang);
   const setLang = useCallback((l: Lang) => {
     localStorage.setItem("lang", l);
@@ -83,8 +96,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       lang === "en" ? productNameEn[id] ?? id : catalog.products.find((p) => p.id === id)?.name ?? id;
     const supplyName = (id: string) =>
       lang === "en" ? supplyNameEn[id] ?? id : catalog.supplies.find((s) => s.id === id)?.name ?? id;
-    return { state, online, lang, setLang, t: dict[lang], productName, supplyName, refresh, call };
-  }, [state, online, lang, setLang, refresh, call]);
+    return { state, user, online, lang, setLang, t: dict[lang], productName, supplyName, refresh, call };
+  }, [state, user, online, lang, setLang, refresh, call]);
 
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }

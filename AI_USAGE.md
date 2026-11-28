@@ -13,7 +13,7 @@ _Kept up to date during the event._
 - The split between deterministic modules and the AI module (see the table in README.md).
 - The traditional rule used as the baseline and the metrics used to compare plans.
 - How the ambiguous rules in the brief were interpreted (see `data/README.md`).
-- Human approval before any AI suggestion is applied.
+- A person reviews every AI suggestion; approving only records the decision.
 
 ## 3. AI inside the product
 - **Input:** facts computed by code from the official data: stock, minimums, forecast need for the next day, waste per day, price trend and margins. The model does not calculate them.
@@ -24,7 +24,7 @@ _Kept up to date during the event._
   - Quantities are rounded.
   - Price increases are capped at +20% in 0.50 Bs steps.
   - A warning appears if the AI skips a supply that is below minimum.
-- **Human in the loop:** the admin approves or rejects. Only approved price changes are applied; purchases stay as a list.
+- **Human in the loop:** the admin approves or rejects with a note. Nothing is applied automatically; the admin changes stock or prices outside the AI panel.
 - **Fallback:** without an API key, or if the model fails or refuses, the traditional-rule plan is shown with a clear notice.
 
 ## 4. Risks identified and mitigations

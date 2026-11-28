@@ -18,6 +18,11 @@ export default function Waiter() {
   const total = items.reduce((s, i) => s + price(i.product_id) * i.qty, 0);
   const add = (id: string, d: number) => setCart((c) => ({ ...c, [id]: Math.max(0, (c[id] ?? 0) + d) }));
 
+  const ready = (state?.orders ?? [])
+    .flatMap((o) => o.tickets.filter((tk) => tk.status === "Listo").map((tk) => ({ ...tk, order: o })))
+    .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+    .slice(0, 4);
+
   async function send() {
     setBusy(true);
     setMsg(null);
@@ -34,6 +39,16 @@ export default function Waiter() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+      {ready.length > 0 && (
+        <ul role="status" className="rounded-xl bg-emerald-100 p-3 text-sm text-emerald-950 lg:col-span-2">
+          {ready.map((r) => (
+            <li key={`${r.order.id}-${r.area}`}>
+              🔔 <b>{r.order.mode === TAKEAWAY ? t.takeaway : r.order.mode.replace("Mesa", t.table)}</b> (#{r.order.id.replace("PED-", "")}):{" "}
+              {r.area === "Cocina" ? t.dishesReady : t.drinksReady}
+            </li>
+          ))}
+        </ul>
+      )}
       <Card title={t.menu}>
         <div className="grid gap-3 sm:grid-cols-2">
           {catalog.products.map((p) => (

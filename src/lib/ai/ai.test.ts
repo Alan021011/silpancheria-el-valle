@@ -29,21 +29,21 @@ describe("facts", () => {
 });
 
 describe("traditional rule", () => {
-  it("restocks only beef and orange back to their initial stock and keeps prices", () => {
+  it("restocks only beef and orange up to their minimum and keeps prices", () => {
     const s = caseState();
     const plan = traditionalPlan(buildFacts(s, NOW));
     expect(plan.purchases.map((p) => [p.supply_id, p.qty])).toEqual([
-      ["INS-01", 2060],
-      ["INS-11", 3000],
+      ["INS-01", 1060],
+      ["INS-11", 1500],
     ]);
     expect(plan.price_actions.every((a) => a.action === "keep")).toBe(true);
   });
 
-  it("misses what tomorrow needs: beef, orange and potato end below minimum (potato is not even flagged today)", () => {
+  it("misses what tomorrow needs: beef and orange run out, and potato ends below minimum (not even flagged today)", () => {
     const s = caseState();
     const f = buildFacts(s, NOW);
     const m = evaluatePlan(f, traditionalPlan(f), s.prices);
-    expect(m.stockouts).toEqual([]);
+    expect(m.stockouts).toEqual(["INS-01", "INS-11"]);
     expect(m.below_min_after).toEqual(["INS-01", "INS-03", "INS-11"]);
   });
 });
