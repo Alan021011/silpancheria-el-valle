@@ -1,0 +1,50 @@
+[
+  {
+    "id": "MER-01",
+    "date": "2026-11-22",
+    "supply_id": "INS-07",
+    "qty_lost": 250,
+    "unit": "g",
+    "reason": "Tomate sobre-maduro descartado en limpieza"
+  },
+  {
+    "id": "MER-02",
+    "date": "2026-11-23",
+    "supply_id": "INS-08",
+    "qty_lost": 180,
+    "unit": "g",
+    "reason": "Descarte de capas externas dañadas"
+  },
+  {
+    "id": "MER-03",
+    "date": "2026-11-24",
+    "supply_id": "INS-10",
+    "qty_lost": 350,
+    "unit": "ml",
+    "reason": "Recambio de aceite quemado en freidora"
+  },
+  {
+    "id": "MER-04",
+    "date": "2026-11-25",
+    "supply_id": "INS-04",
+    "qty_lost": 2,
+    "unit": "unid",
+    "reason": "Huevos quebrados durante recepción"
+  },
+  {
+    "id": "MER-05",
+    "date": "2026-11-26",
+    "supply_id": "INS-11",
+    "qty_lost": 400,
+    "unit": "g",
+    "reason": "Naranjas con daño en cáscara"
+  },
+  {
+    "id": "MER-06",
+    "date": "2026-11-27",
+    "supply_id": "INS-01",
+    "qty_lost": 180,
+    "unit": "g",
+    "reason": "Recorte de nervios y grasa no aprovechable"
+  }
+]

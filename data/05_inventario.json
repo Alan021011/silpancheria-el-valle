@@ -1,0 +1,119 @@
+[
+  {
+    "id": "INS-01",
+    "name": "Carne de res (filete para apanar)",
+    "unit": "g",
+    "supplier_id": "PROV-01",
+    "unit_cost_bs": 0.048,
+    "initial_stock": 2500,
+    "min_stock": 1500
+  },
+  {
+    "id": "INS-02",
+    "name": "Arroz blanco",
+    "unit": "g",
+    "supplier_id": "PROV-02",
+    "unit_cost_bs": 0.008,
+    "initial_stock": 5000,
+    "min_stock": 2000
+  },
+  {
+    "id": "INS-03",
+    "name": "Papa blanca",
+    "unit": "g",
+    "supplier_id": "PROV-03",
+    "unit_cost_bs": 0.006,
+    "initial_stock": 6000,
+    "min_stock": 2500
+  },
+  {
+    "id": "INS-04",
+    "name": "Huevo fresco de granja",
+    "unit": "unid",
+    "supplier_id": "PROV-04",
+    "unit_cost_bs": 0.9,
+    "initial_stock": 60,
+    "min_stock": 24
+  },
+  {
+    "id": "INS-05",
+    "name": "Pan molido (para apanar)",
+    "unit": "g",
+    "supplier_id": "PROV-05",
+    "unit_cost_bs": 0.014,
+    "initial_stock": 2000,
+    "min_stock": 800
+  },
+  {
+    "id": "INS-06",
+    "name": "Pan marraqueta / redondo grande",
+    "unit": "unid",
+    "supplier_id": "PROV-05",
+    "unit_cost_bs": 1.2,
+    "initial_stock": 30,
+    "min_stock": 12
+  },
+  {
+    "id": "INS-07",
+    "name": "Tomate fresco (para sarza)",
+    "unit": "g",
+    "supplier_id": "PROV-03",
+    "unit_cost_bs": 0.008,
+    "initial_stock": 2500,
+    "min_stock": 1000
+  },
+  {
+    "id": "INS-08",
+    "name": "Cebolla roja (para sarza)",
+    "unit": "g",
+    "supplier_id": "PROV-03",
+    "unit_cost_bs": 0.007,
+    "initial_stock": 2000,
+    "min_stock": 800
+  },
+  {
+    "id": "INS-09",
+    "name": "Locoto fresco (para sarza)",
+    "unit": "g",
+    "supplier_id": "PROV-03",
+    "unit_cost_bs": 0.015,
+    "initial_stock": 600,
+    "min_stock": 200
+  },
+  {
+    "id": "INS-10",
+    "name": "Aceite vegetal de fritura",
+    "unit": "ml",
+    "supplier_id": "PROV-02",
+    "unit_cost_bs": 0.016,
+    "initial_stock": 4000,
+    "min_stock": 1500
+  },
+  {
+    "id": "INS-11",
+    "name": "Naranja fresca para jugo",
+    "unit": "g",
+    "supplier_id": "PROV-06",
+    "unit_cost_bs": 0.0072,
+    "initial_stock": 3500,
+    "min_stock": 2000
+  },
+  {
+    "id": "INS-12",
+    "name": "Soda / Gaseosa botella 500 ml",
+    "unit": "unid",
+    "supplier_id": "PROV-07",
+    "unit_cost_bs": 4.5,
+    "initial_stock": 48,
+    "min_stock": 20
+  },
+  {
+    "id": "INS-13",
+    "name": "Envase desechable (solo para llevar)",
+    "unit": "unid",
+    "supplier_id": "PROV-08",
+    "unit_cost_bs": 0.8,
+    "initial_stock": 100,
+    "min_stock": 30
+  }
+]

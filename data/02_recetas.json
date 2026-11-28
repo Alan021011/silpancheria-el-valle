@@ -1,0 +1,139 @@
+{
+  "takeaway_rule": {
+    "supply_id": "INS-13",
+    "qty_per_dish": 1,
+    "note": "Para llevar: 1 envase por cada plato (categoría Platos). Las bebidas no consumen envase. Interpretación que cuadra con el caso oficial (PED-102 = 8 envases)."
+  },
+  "recipes": {
+    "PROD-01": [
+      {
+        "supply_id": "INS-01",
+        "qty": 140
+      },
+      {
+        "supply_id": "INS-02",
+        "qty": 120
+      },
+      {
+        "supply_id": "INS-03",
+        "qty": 180
+      },
+      {
+        "supply_id": "INS-04",
+        "qty": 1
+      },
+      {
+        "supply_id": "INS-05",
+        "qty": 30
+      },
+      {
+        "supply_id": "INS-07",
+        "qty": 50
+      },
+      {
+        "supply_id": "INS-08",
+        "qty": 30
+      },
+      {
+        "supply_id": "INS-09",
+        "qty": 10
+      },
+      {
+        "supply_id": "INS-10",
+        "qty": 35
+      }
+    ],
+    "PROD-02": [
+      {
+        "supply_id": "INS-01",
+        "qty": 200
+      },
+      {
+        "supply_id": "INS-02",
+        "qty": 120
+      },
+      {
+        "supply_id": "INS-03",
+        "qty": 180
+      },
+      {
+        "supply_id": "INS-04",
+        "qty": 2
+      },
+      {
+        "supply_id": "INS-05",
+        "qty": 40
+      },
+      {
+        "supply_id": "INS-07",
+        "qty": 50
+      },
+      {
+        "supply_id": "INS-08",
+        "qty": 30
+      },
+      {
+        "supply_id": "INS-09",
+        "qty": 10
+      },
+      {
+        "supply_id": "INS-10",
+        "qty": 40
+      }
+    ],
+    "PROD-03": [
+      {
+        "supply_id": "INS-06",
+        "qty": 1
+      },
+      {
+        "supply_id": "INS-01",
+        "qty": 110
+      },
+      {
+        "supply_id": "INS-02",
+        "qty": 60
+      },
+      {
+        "supply_id": "INS-03",
+        "qty": 80
+      },
+      {
+        "supply_id": "INS-04",
+        "qty": 1
+      },
+      {
+        "supply_id": "INS-05",
+        "qty": 25
+      },
+      {
+        "supply_id": "INS-07",
+        "qty": 30
+      },
+      {
+        "supply_id": "INS-08",
+        "qty": 20
+      },
+      {
+        "supply_id": "INS-09",
+        "qty": 5
+      },
+      {
+        "supply_id": "INS-10",
+        "qty": 25
+      }
+    ],
+    "PROD-04": [
+      {
+        "supply_id": "INS-11",
+        "qty": 500
+      }
+    ],
+    "PROD-05": [
+      {
+        "supply_id": "INS-12",
+        "qty": 1
+      }
+    ]
+  }
+}

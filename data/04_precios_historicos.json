@@ -1,0 +1,92 @@
+[
+  {
+    "id": "PH-01",
+    "supply_id": "INS-01",
+    "supplier_id": "PROV-01",
+    "date": "2026-11-06",
+    "unit_price_bs": 0.046,
+    "unit": "g",
+    "note": "46.00 Bs/kg — inicio de mes"
+  },
+  {
+    "id": "PH-02",
+    "supply_id": "INS-01",
+    "supplier_id": "PROV-01",
+    "date": "2026-11-13",
+    "unit_price_bs": 0.048,
+    "unit": "g",
+    "note": "48.00 Bs/kg — ajuste quincenal"
+  },
+  {
+    "id": "PH-03",
+    "supply_id": "INS-01",
+    "supplier_id": "PROV-01",
+    "date": "2026-11-20",
+    "unit_price_bs": 0.048,
+    "unit": "g",
+    "note": "48.00 Bs/kg — estable"
+  },
+  {
+    "id": "PH-04",
+    "supply_id": "INS-01",
+    "supplier_id": "PROV-01",
+    "date": "2026-11-27",
+    "unit_price_bs": 0.056,
+    "unit": "g",
+    "note": "56.00 Bs/kg — alza (+16.67%) caso práctico"
+  },
+  {
+    "id": "PH-05",
+    "supply_id": "INS-03",
+    "supplier_id": "PROV-03",
+    "date": "2026-11-10",
+    "unit_price_bs": 0.0055,
+    "unit": "g",
+    "note": "5.50 Bs/kg"
+  },
+  {
+    "id": "PH-06",
+    "supply_id": "INS-03",
+    "supplier_id": "PROV-03",
+    "date": "2026-11-20",
+    "unit_price_bs": 0.006,
+    "unit": "g",
+    "note": "6.00 Bs/kg"
+  },
+  {
+    "id": "PH-07",
+    "supply_id": "INS-04",
+    "supplier_id": "PROV-04",
+    "date": "2026-11-12",
+    "unit_price_bs": 0.85,
+    "unit": "unid",
+    "note": "0.85 Bs/unid"
+  },
+  {
+    "id": "PH-08",
+    "supply_id": "INS-04",
+    "supplier_id": "PROV-04",
+    "date": "2026-11-22",
+    "unit_price_bs": 0.9,
+    "unit": "unid",
+    "note": "0.90 Bs/unid"
+  },
+  {
+    "id": "PH-09",
+    "supply_id": "INS-10",
+    "supplier_id": "PROV-02",
+    "date": "2026-11-15",
+    "unit_price_bs": 0.016,
+    "unit": "ml",
+    "note": "16.00 Bs/L"
+  },
+  {
+    "id": "PH-10",
+    "supply_id": "INS-11",
+    "supplier_id": "PROV-06",
+    "date": "2026-11-15",
+    "unit_price_bs": 0.0072,
+    "unit": "g",
+    "note": "7.20 Bs/kg"
+  }
+]

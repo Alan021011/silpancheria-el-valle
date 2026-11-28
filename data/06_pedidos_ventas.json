@@ -1,0 +1,122 @@
+[
+  {
+    "order_id": "PED-098",
+    "datetime": "2026-11-27 13:10",
+    "mode": "Mesa 2",
+    "product_id": "PROD-01",
+    "qty": 2,
+    "unit_price_bs": 28,
+    "subtotal_bs": 56,
+    "status": "Entregado"
+  },
+  {
+    "order_id": "PED-098",
+    "datetime": "2026-11-27 13:10",
+    "mode": "Mesa 2",
+    "product_id": "PROD-04",
+    "qty": 2,
+    "unit_price_bs": 10,
+    "subtotal_bs": 20,
+    "status": "Entregado"
+  },
+  {
+    "order_id": "PED-099",
+    "datetime": "2026-11-27 13:25",
+    "mode": "Para llevar",
+    "product_id": "PROD-02",
+    "qty": 2,
+    "unit_price_bs": 35,
+    "subtotal_bs": 70,
+    "status": "Entregado"
+  },
+  {
+    "order_id": "PED-100",
+    "datetime": "2026-11-27 13:40",
+    "mode": "Mesa 4",
+    "product_id": "PROD-03",
+    "qty": 3,
+    "unit_price_bs": 22,
+    "subtotal_bs": 66,
+    "status": "Entregado"
+  },
+  {
+    "order_id": "PED-101",
+    "datetime": "2026-11-28 12:15",
+    "mode": "Mesa 3",
+    "product_id": "PROD-01",
+    "qty": 6,
+    "unit_price_bs": 28,
+    "subtotal_bs": 168,
+    "status": "Pendiente"
+  },
+  {
+    "order_id": "PED-101",
+    "datetime": "2026-11-28 12:15",
+    "mode": "Mesa 3",
+    "product_id": "PROD-04",
+    "qty": 4,
+    "unit_price_bs": 10,
+    "subtotal_bs": 40,
+    "status": "Pendiente"
+  },
+  {
+    "order_id": "PED-102",
+    "datetime": "2026-11-28 12:20",
+    "mode": "Para llevar",
+    "product_id": "PROD-01",
+    "qty": 4,
+    "unit_price_bs": 28,
+    "subtotal_bs": 112,
+    "status": "En preparación"
+  },
+  {
+    "order_id": "PED-102",
+    "datetime": "2026-11-28 12:20",
+    "mode": "Para llevar",
+    "product_id": "PROD-03",
+    "qty": 4,
+    "unit_price_bs": 22,
+    "subtotal_bs": 88,
+    "status": "En preparación"
+  },
+  {
+    "order_id": "PED-102",
+    "datetime": "2026-11-28 12:20",
+    "mode": "Para llevar",
+    "product_id": "PROD-05",
+    "qty": 2,
+    "unit_price_bs": 8,
+    "subtotal_bs": 16,
+    "status": "En preparación"
+  },
+  {
+    "order_id": "PED-103",
+    "datetime": "2026-11-28 12:25",
+    "mode": "Mesa 1",
+    "product_id": "PROD-03",
+    "qty": 2,
+    "unit_price_bs": 22,
+    "subtotal_bs": 44,
+    "status": "Listo"
+  },
+  {
+    "order_id": "PED-103",
+    "datetime": "2026-11-28 12:25",
+    "mode": "Mesa 1",
+    "product_id": "PROD-04",
+    "qty": 2,
+    "unit_price_bs": 10,
+    "subtotal_bs": 20,
+    "status": "Listo"
+  },
+  {
+    "order_id": "PED-103",
+    "datetime": "2026-11-28 12:25",
+    "mode": "Mesa 1",
+    "product_id": "PROD-05",
+    "qty": 2,
+    "unit_price_bs": 8,
+    "subtotal_bs": 16,
+    "status": "Listo"
+  }
+]

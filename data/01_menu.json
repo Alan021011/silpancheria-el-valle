@@ -1,0 +1,42 @@
+[
+  {
+    "id": "PROD-01",
+    "name": "Silpancho Clásico Cochabambino",
+    "category": "Platos",
+    "area": "Cocina",
+    "price_bs": 28.0,
+    "base_cost_bs": 11.4
+  },
+  {
+    "id": "PROD-02",
+    "name": "Silpancho Especial (Doble Huevo y Extra Carne)",
+    "category": "Platos",
+    "area": "Cocina",
+    "price_bs": 35.0,
+    "base_cost_bs": 15.4
+  },
+  {
+    "id": "PROD-03",
+    "name": "Trancapecho (Silpancho en Pan)",
+    "category": "Platos",
+    "area": "Cocina",
+    "price_bs": 22.0,
+    "base_cost_bs": 9.55
+  },
+  {
+    "id": "PROD-04",
+    "name": "Jugo de Naranja Natural (400 ml)",
+    "category": "Bebidas",
+    "area": "Barra",
+    "price_bs": 10.0,
+    "base_cost_bs": 3.6
+  },
+  {
+    "id": "PROD-05",
+    "name": "Soda / Gaseosa Personal (500 ml)",
+    "category": "Bebidas",
+    "area": "Barra",
+    "price_bs": 8.0,
+    "base_cost_bs": 4.5
+  }
+]

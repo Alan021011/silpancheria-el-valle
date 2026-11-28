@@ -1,0 +1,34 @@
+[
+  {
+    "id": "PROV-01",
+    "name": "Frigorífico del Valle"
+  },
+  {
+    "id": "PROV-02",
+    "name": "Abarrotes Central"
+  },
+  {
+    "id": "PROV-03",
+    "name": "Agrícola Quillacollo"
+  },
+  {
+    "id": "PROV-04",
+    "name": "Avícola Tunari"
+  },
+  {
+    "id": "PROV-05",
+    "name": "Panadería La Espiga"
+  },
+  {
+    "id": "PROV-06",
+    "name": "Frutas del Trópico"
+  },
+  {
+    "id": "PROV-07",
+    "name": "Embotelladora Boliviana"
+  },
+  {
+    "id": "PROV-08",
+    "name": "EcoEmpaques SRL"
+  }
+]

@@ -1,0 +1,83 @@
+{
+  "price_update": {
+    "supply_id": "INS-01",
+    "supplier_id": "PROV-01",
+    "from_unit_price_bs": 0.048,
+    "to_unit_price_bs": 0.056
+  },
+  "orders": [
+    {
+      "order_id": "PED-101",
+      "mode": "Mesa 3",
+      "items": [
+        {
+          "product_id": "PROD-01",
+          "qty": 6
+        },
+        {
+          "product_id": "PROD-04",
+          "qty": 4
+        }
+      ]
+    },
+    {
+      "order_id": "PED-102",
+      "mode": "Para llevar",
+      "items": [
+        {
+          "product_id": "PROD-01",
+          "qty": 4
+        },
+        {
+          "product_id": "PROD-03",
+          "qty": 4
+        },
+        {
+          "product_id": "PROD-05",
+          "qty": 2
+        }
+      ]
+    },
+    {
+      "order_id": "PED-103",
+      "mode": "Mesa 1",
+      "items": [
+        {
+          "product_id": "PROD-03",
+          "qty": 2
+        },
+        {
+          "product_id": "PROD-04",
+          "qty": 2
+        },
+        {
+          "product_id": "PROD-05",
+          "qty": 2
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "final_stock": {
+      "INS-01": 440,
+      "INS-11": 500,
+      "INS-12": 44,
+      "INS-13": 92
+    },
+    "alerts": [
+      "INS-01",
+      "INS-11"
+    ],
+    "new_cost_bs": {
+      "PROD-01": 12.52,
+      "PROD-02": 17.0,
+      "PROD-03": 10.43
+    },
+    "new_margin_pct": {
+      "PROD-01": 55.3,
+      "PROD-02": 51.4,
+      "PROD-03": 52.6
+    },
+    "total_sales_bs": 504.0
+  }
+}
