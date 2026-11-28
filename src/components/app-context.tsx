@@ -1,10 +1,11 @@
 "use client";
 // Client-side state: polls the server every second so every screen (waiter,
 // kitchen, bar, admin) stays in sync, plus the UI language.
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { catalog } from "@/lib/domain/catalog";
 import { dict, productNameEn, supplyNameEn, type Lang } from "@/lib/i18n";
 import type { AppState } from "@/lib/state/state";
+import { useLang } from "@/lib/use-lang";
 
 interface Ctx {
   state: AppState | null;
@@ -20,27 +21,10 @@ interface Ctx {
 
 const AppCtx = createContext<Ctx | null>(null);
 
-function readLang(): Lang {
-  return localStorage.getItem("lang") === "en" ? "en" : "es";
-}
-
-function subscribeLang(cb: () => void) {
-  window.addEventListener("lang-change", cb);
-  window.addEventListener("storage", cb);
-  return () => {
-    window.removeEventListener("lang-change", cb);
-    window.removeEventListener("storage", cb);
-  };
-}
-
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AppState | null>(null);
   const [online, setOnline] = useState(true);
-  const lang = useSyncExternalStore(subscribeLang, readLang, () => "es" as Lang);
-  const setLang = useCallback((l: Lang) => {
-    localStorage.setItem("lang", l);
-    window.dispatchEvent(new Event("lang-change"));
-  }, []);
+  const [lang, setLang] = useLang();
 
   const refresh = useCallback(async () => {
     try {
