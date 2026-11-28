@@ -1,6 +1,9 @@
-// Persistence boundary. The in-memory store runs locally with no accounts;
-// a Supabase store can implement the same interface for multi-device deploys.
-import { createInitialState, type AppState } from "./state";
+// Persistence boundary. The file store keeps orders, accounts and history on the
+// laptop across restarts, with no external accounts or internet. A database
+// store can implement the same interface.
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { createInitialState, SCHEMA, type AppState } from "./model";
 
 export interface Store {
   read(): Promise<AppState>;
@@ -9,24 +12,59 @@ export interface Store {
   reset(): Promise<AppState>;
 }
 
-class MemoryStore implements Store {
-  private state = createInitialState();
+export class FileStore implements Store {
+  private state: Promise<AppState> | null = null;
   private queue: Promise<unknown> = Promise.resolve();
 
-  async read() {
-    return this.state;
+  constructor(private file: string) {}
+
+  private async load(): Promise<AppState> {
+    let text: string;
+    try {
+      text = await readFile(this.file, "utf8");
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === "ENOENT") return createInitialState();
+      throw e;
+    }
+    try {
+      const saved = JSON.parse(text) as AppState;
+      if (saved.schema === SCHEMA) return saved;
+    } catch {
+      // Unreadable file: handled below, keeping a copy.
+    }
+    await writeFile(`${this.file}.${Date.now()}.bak`, text, "utf8");
+    return createInitialState();
+  }
+
+  private async save(s: AppState) {
+    await mkdir(path.dirname(this.file), { recursive: true });
+    const data = JSON.stringify(s);
+    const tmp = `${this.file}.tmp`;
+    await writeFile(tmp, data, "utf8");
+    try {
+      await rename(tmp, this.file); // atomic replace
+    } catch {
+      // Sync tools such as OneDrive can briefly lock the target on Windows.
+      await writeFile(this.file, data, "utf8");
+    }
+  }
+
+  read() {
+    return (this.state ??= this.load());
   }
 
   update(fn: (s: AppState) => AppState): Promise<AppState> {
-    const run = this.queue.then(() => {
-      this.state = fn(this.state);
-      return this.state;
+    const run = this.queue.then(async () => {
+      const next = fn(await this.read());
+      await this.save(next);
+      this.state = Promise.resolve(next);
+      return next;
     });
     this.queue = run.catch(() => undefined);
     return run;
   }
 
-  async reset() {
+  reset() {
     // Keep the version increasing so polling clients notice the reset.
     return this.update((s) => ({ ...createInitialState(), version: s.version + 1 }));
   }
@@ -36,5 +74,6 @@ class MemoryStore implements Store {
 const g = globalThis as unknown as { __silpancheriaStore?: Store };
 
 export function getStore(): Store {
-  return (g.__silpancheriaStore ??= new MemoryStore());
+  const file = process.env.DATA_FILE || path.join(process.cwd(), ".data", "state.json");
+  return (g.__silpancheriaStore ??= new FileStore(file));
 }

@@ -3,7 +3,9 @@
 import { catalog } from "../domain/catalog";
 import { maxUnits } from "../domain/engine";
 import type { Area, Category, OrderItem, TicketStatus } from "../domain/types";
-import { requireSession, type AppState, type CallReason, type Delivery, type OrderStatus, type WaiterCall } from "./state";
+import { billLines, linesTotal } from "./billing";
+import type { AppState, Bill, BillLine, CallReason, Delivery, OrderStatus, RejectReason, TableSession, WaiterCall } from "./model";
+import { requireSession } from "./tables";
 
 export interface ClientProduct {
   id: string;
@@ -18,27 +20,60 @@ export interface ClientOrder {
   id: string;
   items: OrderItem[];
   total_bs: number;
+  notes: string;
   status: OrderStatus;
   by_waiter: boolean;
-  reject_reason?: string;
+  verifying: boolean;
+  edited_by_waiter: boolean;
+  reject_reason?: RejectReason;
   tickets: { area: Area; items: OrderItem[]; status: TicketStatus; delivery: Delivery | null }[];
   created_at: string;
 }
+
+/** The settled account shown after paying. */
+export type ClientReceipt = Pick<Bill, "id" | "lines" | "total_bs" | "paid_at"> & {
+  payments: { method: Bill["payments"][number]["method"]; amount_bs: number }[];
+};
 
 export interface ClientView {
   table: number;
   waiter: string;
   menu: ClientProduct[];
   orders: ClientOrder[];
-  /** Sum of confirmed orders of this visit. */
-  total_bs: number;
+  /** Confirmed orders of this visit, merged into one account. */
+  account: { lines: BillLine[]; total_bs: number };
   call: { reason: CallReason; status: WaiterCall["status"] } | null;
+  /** Set once the visit is paid; the view is then read-only. */
+  receipt: ClientReceipt | null;
+}
+
+/** A paid visit keeps read access to its own receipt, and nothing else. */
+function paidView(s: AppState, session: TableSession): ClientView {
+  const bill = s.bills.find((b) => b.id === session.bill_id)!;
+  return {
+    table: session.table,
+    waiter: session.waiter,
+    menu: [],
+    orders: [],
+    account: { lines: bill.lines, total_bs: bill.total_bs },
+    call: null,
+    receipt: {
+      id: bill.id,
+      lines: bill.lines,
+      total_bs: bill.total_bs,
+      paid_at: bill.paid_at,
+      payments: bill.payments.map(({ method, amount_bs }) => ({ method, amount_bs })),
+    },
+  };
 }
 
 export function clientView(s: AppState, token: string): ClientView {
+  const paid = token ? s.sessions.find((x) => x.token === token && x.bill_id) : undefined;
+  if (paid) return paidView(s, paid);
   const session = requireSession(s, token);
   const orders = s.orders.filter((o) => o.session_id === session.id);
   const call = s.calls.find((c) => c.session_id === session.id && c.status !== "done");
+  const lines = billLines(orders.filter((o) => o.status === "confirmed"));
   return {
     table: session.table,
     waiter: session.waiter,
@@ -53,14 +88,18 @@ export function clientView(s: AppState, token: string): ClientView {
       id: o.id,
       items: o.items,
       total_bs: o.total_bs,
+      notes: o.notes,
       status: o.status,
       by_waiter: o.source === "waiter",
+      verifying: o.verifying,
+      edited_by_waiter: o.edited_by_waiter,
       reject_reason: o.reject_reason,
       tickets: o.tickets.map(({ area, items, status, delivery }) => ({ area, items, status, delivery })),
       created_at: o.created_at,
     })),
-    total_bs: orders.filter((o) => o.status === "confirmed").reduce((t, o) => t + o.total_bs, 0),
+    account: { lines, total_bs: linesTotal(lines) },
     call: call ? { reason: call.reason, status: call.status } : null,
+    receipt: null,
   };
 }
 

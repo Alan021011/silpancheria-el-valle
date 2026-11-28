@@ -1,6 +1,8 @@
 import { body, fail, ok } from "@/lib/api/respond";
-import { DomainError, reviewRecommendation } from "@/lib/state/state";
-import { getStore } from "@/lib/state/store";
+import { staffUpdate } from "@/lib/api/staff";
+import { requireRole } from "@/lib/auth/actor";
+import { reviewRecommendation } from "@/lib/state/admin";
+import { DomainError } from "@/lib/state/model";
 
 /** Human-in-the-loop decision on a recommendation. */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -8,7 +10,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const { id } = await params;
     const { decision } = await body<{ decision: "approved" | "rejected" }>(req);
     if (decision !== "approved" && decision !== "rejected") throw new DomainError("Decisión inválida");
-    return ok(await getStore().update((s) => reviewRecommendation(s, id, decision, new Date().toISOString())));
+    await staffUpdate(req, (s, actor, now) => {
+      requireRole(actor, "admin");
+      return { state: reviewRecommendation(s, id, decision, now), action: `ia_${decision}`, target: id };
+    });
+    return ok({ ok: true });
   } catch (e) {
     return fail(e);
   }

@@ -1,14 +1,14 @@
 import { clientToken } from "@/lib/api/client-token";
 import { body, fail, ok } from "@/lib/api/respond";
 import type { OrderItem } from "@/lib/domain/types";
-import { cancelClientOrder, submitClientOrder } from "@/lib/state/state";
+import { cancelClientOrder, submitClientOrder } from "@/lib/state/orders";
 import { getStore } from "@/lib/state/store";
 
 export async function POST(req: Request) {
   try {
     const token = clientToken(req);
-    const { items } = await body<{ items: OrderItem[] }>(req);
-    await getStore().update((s) => submitClientOrder(s, token, items ?? [], new Date().toISOString()).state);
+    const { items, notes } = await body<{ items: OrderItem[]; notes?: string }>(req);
+    await getStore().update((s) => submitClientOrder(s, token, items ?? [], new Date().toISOString(), notes).state);
     return ok({ sent: true }, 201);
   } catch (e) {
     return fail(e);

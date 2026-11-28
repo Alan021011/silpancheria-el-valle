@@ -37,7 +37,7 @@ function Steps({ current, lang }: { current: TimelineStep; lang: Lang }) {
   );
 }
 
-export function OrderCard({ order, lang, onCancel }: { order: ClientOrder; lang: Lang; onCancel: () => void }) {
+export function OrderCard({ order, lang, onCancel, onResend }: { order: ClientOrder; lang: Lang; onCancel: () => void; onResend: () => void }) {
   const t = clientDict[lang];
   const items = (list: ClientOrder["items"]) => (
     <ul className="text-sm text-stone-600">
@@ -55,11 +55,22 @@ export function OrderCard({ order, lang, onCancel }: { order: ClientOrder; lang:
         <span className="num">{order.total_bs.toFixed(2)} Bs</span>
       </div>
       {order.by_waiter && <p className="text-xs text-stone-500">{t.byWaiter}</p>}
+      {order.edited_by_waiter && <p className="text-xs font-semibold text-amber-800">✏️ {t.edited}</p>}
+      {order.notes && (
+        <p className="text-sm text-stone-600">
+          📝 {t.note}: {order.notes}
+        </p>
+      )}
 
       {order.status === "pending" && (
         <>
           {items(order.items)}
           <Steps current="sent" lang={lang} />
+          {order.verifying && (
+            <p className="mb-2 rounded-lg bg-amber-100 p-3 text-sm font-semibold text-amber-900" role="status">
+              👀 {t.verifying}
+            </p>
+          )}
           <button onClick={onCancel} className="w-full rounded-lg border border-red-300 py-2 text-sm text-red-700">
             {t.cancelOrder}
           </button>
@@ -69,9 +80,11 @@ export function OrderCard({ order, lang, onCancel }: { order: ClientOrder; lang:
         <div className="mt-2 rounded-lg bg-red-50 p-3 text-sm text-red-800">
           <b>❌ {t.rejected}</b>
           <p>
-            {t.reason}: {order.reject_reason}
+            {t.reason}: {order.reject_reason && t.reasons[order.reject_reason]}
           </p>
-          <p className="mt-1">{t.fixIt}</p>
+          <button onClick={onResend} className="mt-2 w-full rounded-lg bg-red-700 py-2 font-semibold text-white">
+            {t.resend}
+          </button>
         </div>
       )}
       {order.status === "cancelled" && <p className="mt-2 text-sm text-stone-500">{t.cancelled}</p>}

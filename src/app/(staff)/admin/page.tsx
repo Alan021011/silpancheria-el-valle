@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useApp } from "@/components/app-context";
+import { FloorPanel } from "@/components/floor-panel";
 import { RecommendationPanel } from "@/components/recommendation-panel";
 import { bs, Card, fmtQty } from "@/components/shell";
 import { catalog, officialTestCase } from "@/lib/domain/catalog";
@@ -153,6 +154,8 @@ export default function Admin() {
           </tbody>
         </table>
       </Card>
+
+      <FloorPanel run={run} />
 
       <RecommendationPanel />
     </div>

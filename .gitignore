@@ -44,3 +44,6 @@ next-env.d.ts
 .vscode/
 .idea/
 Thumbs.db
+
+# local data (orders, accounts, history)
+.data/

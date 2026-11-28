@@ -2,7 +2,8 @@
 // all on the official test case. A fake planner stands in for the model.
 import { describe, expect, it } from "vitest";
 import { officialTestCase as tc } from "../domain/catalog";
-import { createInitialState, placeOrder, updateSupplyPrice, type AppState } from "../state/state";
+import { createInitialState, updateSupplyPrice, type AppState } from "../state/state";
+import { waiterOrder } from "../state/test-helpers";
 import { buildFacts } from "./facts";
 import { createRecommendation, type Planner } from "./recommend";
 import { evaluatePlan, traditionalPlan } from "./rule";
@@ -12,7 +13,7 @@ const NOW = "2026-11-28T12:30:00.000Z";
 
 function caseState(): AppState {
   let s = updateSupplyPrice(createInitialState(), "INS-01", 0.056, NOW);
-  for (const o of tc.orders) s = placeOrder(s, o.items, o.mode, NOW).state;
+  for (const o of tc.orders) s = waiterOrder(s, o.items, o.mode).state;
   return s;
 }
 

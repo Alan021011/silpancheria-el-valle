@@ -5,7 +5,11 @@ import { useState } from "react";
 import { clientDict } from "@/lib/i18n-client";
 import { useLang } from "@/lib/use-lang";
 import type { Category } from "@/lib/domain/types";
+import { MAX_NOTES } from "@/lib/state/orders";
+import { PAY_METHODS, type PayMethod } from "@/lib/state/model";
+import { Account, Receipt } from "./account";
 import { OrderCard, productLabel } from "./order-timeline";
+import { useCart } from "./use-cart";
 import { useVisit } from "./use-visit";
 
 export function ClientTable({ table }: { table: number }) {
@@ -13,8 +17,8 @@ export function ClientTable({ table }: { table: number }) {
   const t = clientDict[lang];
   const visit = useVisit(table);
   const [tab, setTab] = useState<"menu" | "orders">("menu");
-  const [cart, setCart] = useState<Record<string, number>>({});
-  const [calling, setCalling] = useState(false);
+  const { cart, setCart, notes, setNotes, clearCart } = useCart(table);
+  const [calling, setCalling] = useState<"no" | "reason" | "payment">("no");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -47,6 +51,19 @@ export function ClientTable({ table }: { table: number }) {
   }
 
   const view = visit.view;
+  if (view.receipt) {
+    return (
+      <div className="mx-auto min-h-screen max-w-md">
+        <header className="flex items-center justify-between bg-amber-900 px-4 py-4 text-white">
+          <div className="font-bold">
+            {t.table} {view.table}
+          </div>
+          {langButton}
+        </header>
+        <Receipt receipt={view.receipt} lang={lang} />
+      </div>
+    );
+  }
   const waiting = view.orders.some((o) => o.status === "pending");
   // The cart never exceeds what is still available, even if stock drops meanwhile.
   const lines = view.menu
@@ -69,15 +86,15 @@ export function ClientTable({ table }: { table: number }) {
 
   const sendOrder = () =>
     run(async () => {
-      await visit.send("/api/client/orders", "POST", { items: lines.map((l) => ({ product_id: l.product.id, qty: l.qty })) });
-      setCart({});
+      await visit.send("/api/client/orders", "POST", { items: lines.map((l) => ({ product_id: l.product.id, qty: l.qty })), notes });
+      clearCart();
       setTab("orders");
     });
 
-  const call = (reason: "ayuda" | "cuenta") =>
+  const call = (reason: "ayuda" | "cuenta", payWith: PayMethod | null = null) =>
     run(async () => {
-      await visit.send("/api/client/calls", "POST", { reason });
-      setCalling(false);
+      await visit.send("/api/client/calls", "POST", { reason, pay_with: payWith });
+      setCalling("no");
     });
 
   const sections: { category: Category; title: string }[] = [
@@ -104,22 +121,35 @@ export function ClientTable({ table }: { table: number }) {
             <p className="rounded-lg bg-white/15 px-3 py-2 text-sm" role="status">
               🔔 {view.call.status === "on_way" ? t.callOnWay : t.callPending}
             </p>
-          ) : calling ? (
-            <div className="flex gap-2">
-              <button disabled={busy} onClick={() => call("ayuda")} className="flex-1 rounded-lg bg-white py-2 text-sm font-semibold text-amber-950">
-                {t.help}
-              </button>
-              <button disabled={busy} onClick={() => call("cuenta")} className="flex-1 rounded-lg bg-white py-2 text-sm font-semibold text-amber-950">
-                {t.bill}
-              </button>
-              <button onClick={() => setCalling(false)} className="rounded-lg px-2 text-sm" aria-label={t.cancel}>
-                ✕
-              </button>
-            </div>
-          ) : (
-            <button onClick={() => setCalling(true)} className="w-full rounded-lg bg-white py-2 text-sm font-semibold text-amber-950">
+          ) : calling === "no" ? (
+            <button onClick={() => setCalling("reason")} className="w-full rounded-lg bg-white py-3 text-sm font-semibold text-amber-950">
               🔔 {t.callWaiter}
             </button>
+          ) : (
+            <div>
+              {calling === "payment" && <p className="mb-2 text-sm">{t.payWith}</p>}
+              <div className="flex gap-2">
+                {calling === "reason" ? (
+                  <>
+                    <button disabled={busy} onClick={() => call("ayuda")} className="flex-1 rounded-lg bg-white py-3 text-sm font-semibold text-amber-950">
+                      {t.help}
+                    </button>
+                    <button onClick={() => setCalling("payment")} className="flex-1 rounded-lg bg-white py-3 text-sm font-semibold text-amber-950">
+                      {t.bill}
+                    </button>
+                  </>
+                ) : (
+                  PAY_METHODS.map((m) => (
+                    <button key={m} disabled={busy} onClick={() => call("cuenta", m)} className="flex-1 rounded-lg bg-white py-3 text-sm font-semibold text-amber-950">
+                      {t.methods[m]}
+                    </button>
+                  ))
+                )}
+                <button onClick={() => setCalling("no")} className="rounded-lg px-3 text-sm" aria-label={t.cancel}>
+                  ✕
+                </button>
+              </div>
+            </div>
           )}
         </div>
         <nav className="grid grid-cols-2 bg-amber-950/40 text-sm font-semibold">
@@ -189,6 +219,18 @@ export function ClientTable({ table }: { table: number }) {
               </ul>
             </section>
           ))}
+          {lines.length > 0 && (
+            <label className="block">
+              <span className="text-sm font-semibold text-amber-950">📝 {t.notes}</span>
+              <textarea
+                value={notes}
+                onChange={(e) => setNotes(e.target.value.slice(0, MAX_NOTES))}
+                placeholder={t.notesHint}
+                rows={2}
+                className="mt-1 w-full rounded-xl border bg-white p-3 text-base"
+              />
+            </label>
+          )}
           <p className="text-center text-sm text-stone-500">{t.tellWaiter}</p>
         </div>
       ) : (
@@ -200,16 +242,19 @@ export function ClientTable({ table }: { table: number }) {
               order={o}
               lang={lang}
               onCancel={() => run(() => visit.send("/api/client/orders", "DELETE", { order_id: o.id }))}
+              onResend={() => {
+                setCart(Object.fromEntries(o.items.map((i) => [i.product_id, i.qty])));
+                setNotes(o.notes);
+                setTab("menu");
+              }}
             />
           ))}
-          {view.total_bs > 0 && (
-            <div className="rounded-2xl bg-amber-100 p-4">
-              <div className="flex justify-between text-lg font-bold">
-                <span>{t.totalSoFar}</span>
-                <span className="num">{view.total_bs.toFixed(2)} Bs</span>
-              </div>
-              <p className="text-sm text-stone-600">{t.payNote}</p>
-            </div>
+          {view.account.total_bs > 0 && (
+            <section className="rounded-2xl bg-amber-100 p-4">
+              <h2 className="mb-1 font-bold text-amber-950">🧾 {t.account}</h2>
+              <Account lines={view.account.lines} total={view.account.total_bs} lang={lang} />
+              <p className="mt-1 text-sm text-stone-600">{t.payNote}</p>
+            </section>
           )}
         </div>
       )}

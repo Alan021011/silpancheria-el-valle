@@ -1,19 +1,18 @@
-import { randomInt, randomUUID } from "node:crypto";
 import { body, fail, ok } from "@/lib/api/respond";
-import { openTable } from "@/lib/state/state";
-import { getStore } from "@/lib/state/store";
+import { newSecrets, staffUpdate } from "@/lib/api/staff";
+import { requireTable } from "@/lib/auth/actor";
+import { openTable } from "@/lib/state/tables";
 
-/** The waiter opens a table visit; code and token are generated on the server. */
+/** Opens a table visit; code and token are generated on the server. */
 export async function POST(req: Request) {
   try {
-    const { table, waiter } = await body<{ table: number; waiter: string }>(req);
-    const input = {
-      table: Number(table),
-      waiter: String(waiter ?? ""),
-      code: String(randomInt(0, 10000)).padStart(4, "0"),
-      token: randomUUID(),
-    };
-    return ok(await getStore().update((s) => openTable(s, input, new Date().toISOString())), 201);
+    const table = Number((await body<{ table: number }>(req)).table);
+    const secrets = newSecrets();
+    await staffUpdate(req, (s, actor, now) => {
+      requireTable(s, actor, table);
+      return { state: openTable(s, { table, ...secrets }, now), action: "abrir_mesa", target: `Mesa ${table}` };
+    });
+    return ok({ ok: true }, 201);
   } catch (e) {
     return fail(e);
   }

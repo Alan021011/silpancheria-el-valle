@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { Recommendation } from "../ai/types";
-import { addRecommendation, advanceTicket, createInitialState, placeOrder, reviewRecommendation, updateSupplyPrice } from "./state";
-
-const NOW = "2026-11-28T12:15:00.000Z";
+import { addRecommendation, reviewRecommendation, updateSupplyPrice } from "./admin";
+import { createInitialState } from "./model";
+import { advanceTicket } from "./orders";
+import { NOW, waiterOrder } from "./test-helpers";
 
 describe("orders and tickets", () => {
   it("numbers orders from 101 and splits tickets by area", () => {
-    const { state, order } = placeOrder(createInitialState(), [{ product_id: "PROD-01", qty: 6 }, { product_id: "PROD-04", qty: 4 }], "Mesa 3", NOW);
+    const { state, order } = waiterOrder(
+      createInitialState(),
+      [{ product_id: "PROD-01", qty: 6 }, { product_id: "PROD-04", qty: 4 }],
+      "Mesa 3",
+    );
     expect(order.id).toBe("PED-101");
     expect(order.tickets.map((t) => [t.area, t.status])).toEqual([["Cocina", "Pendiente"], ["Barra", "Pendiente"]]);
     expect(order.total_bs).toBe(208);
@@ -14,7 +19,7 @@ describe("orders and tickets", () => {
   });
 
   it("advances a ticket Pendiente -> En preparación -> Listo and then stops", () => {
-    let s = placeOrder(createInitialState(), [{ product_id: "PROD-05", qty: 2 }], "Mesa 1", NOW).state;
+    let s = waiterOrder(createInitialState(), [{ product_id: "PROD-05", qty: 2 }], "Mesa 1").state;
     s = advanceTicket(s, "PED-101", "Barra", NOW);
     expect(s.orders[0].tickets[0].status).toBe("En preparación");
     s = advanceTicket(s, "PED-101", "Barra", NOW);
@@ -24,8 +29,9 @@ describe("orders and tickets", () => {
 
   it("rejects an order without enough stock and keeps the state unchanged", () => {
     const s = createInitialState();
-    expect(() => placeOrder(s, [{ product_id: "PROD-04", qty: 8 }], "Mesa 2", NOW)).toThrow("Stock insuficiente");
+    expect(() => waiterOrder(s, [{ product_id: "PROD-04", qty: 8 }], "Mesa 2")).toThrow("Stock insuficiente");
     expect(s.stock["INS-11"]).toBe(3500);
+    expect(s.sessions).toEqual([]);
   });
 });
 

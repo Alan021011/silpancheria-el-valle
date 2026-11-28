@@ -1,10 +1,15 @@
 import { connection } from "next/server";
-import { ok } from "@/lib/api/respond";
+import { fail, ok } from "@/lib/api/respond";
+import { requireActor } from "@/lib/api/staff";
+import { staffView } from "@/lib/auth/actor";
 import { getStore } from "@/lib/state/store";
 
-/** Full state for staff screens. Visit tokens never leave the server from here. */
-export async function GET() {
+/** Live state for staff screens, cut down to what the role needs. */
+export async function GET(req: Request) {
   await connection(); // live state: never prerender or cache
-  const state = await getStore().read();
-  return ok({ ...state, sessions: state.sessions.map((s) => ({ ...s, token: "" })) });
+  try {
+    return ok(staffView(await getStore().read(), await requireActor(req)));
+  } catch (e) {
+    return fail(e);
+  }
 }

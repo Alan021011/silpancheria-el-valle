@@ -3,6 +3,27 @@
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  /* Waiter app palette, taken from the Google Stitch design system. */
+  --color-wt-bg: #fdf9e9;
+  --color-wt-ink: #1c1c13;
+  --color-wt-muted: #54433c;
+  --color-wt-primary: #78350f;
+  --color-wt-deep: #592100;
+  --color-wt-low: #f8f4e4;
+  --color-wt-soft: #f2eede;
+  --color-wt-high: #ece8d9;
+  --color-wt-peach: #ffdcc3;
+  --color-wt-peach-soft: #ffeadb;
+  --color-wt-orange: #fe932c;
+  --color-wt-amber-ink: #663500;
+  --color-wt-red: #ba1a1a;
+  --color-wt-red-soft: #ffdad6;
+  --color-wt-red-ink: #93000a;
+  --color-wt-blue: #004e71;
+  --color-wt-blue-soft: #c8e6ff;
+  --color-wt-blue-pale: #e0eef6;
+  --color-wt-blue-ink: #001e2f;
 }
 
 body {

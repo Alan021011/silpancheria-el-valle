@@ -44,6 +44,7 @@ export function TicketsBoard({ area }: { area: Area }) {
                         </li>
                       ))}
                     </ul>
+                    {tk.order.notes && <p className="mb-2 rounded-lg bg-white px-2 py-1.5 text-sm font-semibold">📝 {tk.order.notes}</p>}
                     {col !== "Listo" && (
                       <button
                         onClick={() => call(`/api/orders/${tk.order.id}`, "PATCH", { action: "advance", area }).catch(() => undefined)}

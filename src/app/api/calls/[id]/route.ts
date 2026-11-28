@@ -1,11 +1,19 @@
 import { fail, ok } from "@/lib/api/respond";
-import { advanceCall } from "@/lib/state/state";
-import { getStore } from "@/lib/state/store";
+import { staffUpdate } from "@/lib/api/staff";
+import { requireSessionAccess } from "@/lib/auth/actor";
+import { DomainError } from "@/lib/state/model";
+import { advanceCall } from "@/lib/state/tables";
 
-export async function PATCH(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    return ok(await getStore().update((s) => advanceCall(s, id)));
+    await staffUpdate(req, (s, actor) => {
+      const call = s.calls.find((c) => c.id === id);
+      if (!call) throw new DomainError("Llamada no encontrada");
+      requireSessionAccess(s, actor, call.session_id);
+      return { state: advanceCall(s, id), action: "atender_llamada", target: id };
+    });
+    return ok({ ok: true });
   } catch (e) {
     return fail(e);
   }

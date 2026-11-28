@@ -21,6 +21,15 @@ interface Ctx {
 
 const AppCtx = createContext<Ctx | null>(null);
 
+/** Demo mode only: the waiter chosen in this browser tab. */
+export const DEMO_WAITER_KEY = "demo-waiter";
+
+/** Waiter screens say who is acting; the server ignores this when PINs are set. */
+function identityHeaders(): Record<string, string> {
+  const waiter = window.location.pathname.startsWith("/mesero") ? sessionStorage.getItem(DEMO_WAITER_KEY) : null;
+  return waiter ? { "x-demo-waiter": waiter } : {};
+}
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AppState | null>(null);
   const [online, setOnline] = useState(true);
@@ -29,6 +38,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const refresh = useCallback(async () => {
     try {
       const r = await fetch("/api/state", { cache: "no-store" });
+      if (r.status === 401) return window.location.assign(`/ingreso?next=${window.location.pathname}`);
       if (!r.ok) throw new Error(String(r.status));
       const s = (await r.json()) as AppState;
       setState((prev) => (prev && prev.version === s.version ? prev : s));
@@ -51,7 +61,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async (url: string, method: string, data?: unknown) => {
       const r = await fetch(url, {
         method,
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...identityHeaders() },
         body: data === undefined ? undefined : JSON.stringify(data),
       });
       const json = await r.json();
