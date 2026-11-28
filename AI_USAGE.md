@@ -5,7 +5,7 @@ _Kept up to date during the event._
 ## 1. AI tools used
 | Tool | Used for |
 |---|---|
-| Claude Code (Anthropic) | Transcribing the official dataset into JSON, checking the expected results of the test case, feedback on the product flow, writing code and tests, drafting documentation. |
+| Claude Code (Anthropic) | Transcribing the official dataset into JSON, checking the expected results of the test case, feedback on the product flow, writing code and tests, drafting documentation, adapting a third-party carousel component to the diner's menu and drawing the placeholder SVG illustrations. |
 | Google Stitch | UI design of the waiter screens from text prompts: service inbox, my tables, new order and charge. The layouts were rebuilt by hand in React. |
 | OpenAI API (`gpt-6.2-sol` by default) | Inside the product: purchase and menu-price recommendations for the admin. |
 
@@ -18,6 +18,7 @@ _Kept up to date during the event._
 - The split between deterministic modules and the AI module (see README.md).
 - The waiter flow: tables assigned by the admin, approving or rejecting digital orders (checking odd ones at the table), taking orders the traditional way, alerts from tables and kitchen, and charging after serving while recording the payment method.
 - Designing the waiter screens with Google Stitch.
+- Supplying a third-party carousel component for the diner's menu and the product photos, with the three soda brands. The component is not the team's own work: it is Kedhareswer Naidu's "Food Menu Scroll Carousel" from 21st.dev, MIT License (see README, "Third-party code and licenses"). The photos stay out of the repository until their rights are confirmed.
 
 ## 3. AI inside the product
 - **Input:** facts computed by code from the official data: stock, minimums, forecast need for the next day, waste per day, price trend and margins. Only aggregated business figures are sent, with no diner or staff data, and response storage is turned off (`store: false`).
@@ -38,7 +39,7 @@ _Kept up to date during the event._
 | Extreme price suggestions | Hard cap of +20% per step in 0.50 Bs increments, plus human approval. |
 | The model is unavailable during the demo | Rule-based fallback, labeled in the UI. |
 | A forecast that looks more certain than it is | The forecast method and observed days are shown under "Supuestos" (assumptions). |
-| AI-generated code with hidden errors | Automated tests, including every expected value of the official case and the access rules. |
+| AI-generated code with hidden errors | Automated tests, including every expected value of the official case and the access rules. One such error was found during the event: AI-written screens shipped product and supply costs to diners' phones. It was fixed and is now covered by a test. |
 | Someone orders or snoops from outside the table | Per-visit code, access revoked on payment or close, one-step disconnect, a restricted client API and per-person PINs with server-side permissions. |
 | A design tool invents menu facts or legal claims | Generated screens were used for layout only; all content comes from the official data. |
 | Personal data | None collected: diners do not sign up. The dataset is synthetic; waiter names are fictitious. |

@@ -10,7 +10,7 @@ One flow from the client's phone to the real cost of each dish.
 
 | Screen | Route | What it does |
 |---|---|---|
-| **Client** (public) | `/m/<table>` | Digital menu from a QR or NFC card: table and waiter, live availability, order with a kitchen note, tracking timeline, call the waiter (help or bill, with payment choice), bill and receipt. No app to install, no sign-up. |
+| **Client** (public) | `/m/<table>` | Digital menu from a QR or NFC card: table and waiter, a dish carousel or a quick list, live availability, soda brand choice, order with a kitchen note, tracking timeline, call the waiter (help or bill, with payment choice), bill and receipt. No app to install, no sign-up. |
 | Waiter / Cashier | `/mesero` | Phone-first app (designed with Google Stitch): only their assigned tables; approve, check at the table, edit or reject orders; take orders by voice; serve; charge and close accounts. |
 | Kitchen | `/cocina` | Only dishes: Pending → In progress → Ready. |
 | Bar | `/barra` | Only drinks, same flow. |
@@ -36,6 +36,10 @@ Waiter-taken orders start already confirmed.
 - Access stops when the visit is paid or closed. A paid visit keeps read-only access to its own receipt.
 - After 8 wrong codes the table locks until the waiter issues a new one.
 - The client API returns only that visit and the public menu: no costs, stock levels, other tables or recommendations.
+- The diner's, waiter's, kitchen's and bar's JavaScript carries no cost data either. Screens import the public menu (`src/lib/domain/menu.ts`), and `src/lib/client-bundle.test.ts` fails if any of them reaches the catalog or the data files. An earlier build did leak product and supply costs this way. This protects the app's own pages, not the figures themselves: the official dataset is in this public repository, and the admin screen uses it in the browser.
+
+### Soda brands
+The official menu has one soda. Diners and waiters pick Coca-Cola, Fanta or Pepsi, and the bar ticket shows how many of each. All brands share the official price and the same stock, so the app cannot mark a single brand as sold out.
 
 ### Billing
 - One account per table visit, merging all its orders. It can be charged only when nothing is pending or undelivered.
@@ -54,7 +58,8 @@ Diners, waiters, cashiers, kitchen and bar staff, and the owner/administrator of
 
 ## Architecture
 ```
-src/lib/domain/   Deterministic engine (no AI): routing, deduction, cost, margin, alerts, availability
+src/lib/domain/   Deterministic engine (no AI): routing, deduction, cost, margin, alerts, availability; public menu
+src/components/ui/  Dish orbit carousel (adapted third-party component)
 src/lib/state/    Pure transitions (tables, orders, billing, admin), client view, file store
 src/lib/auth/     Roles, permissions, per-role view of the state, PIN sessions
 src/lib/ai/       Facts builder, traditional rule, OpenAI planner, guardrails, metrics
@@ -80,7 +85,18 @@ data/             Official challenge dataset (JSON) + live-demo case with expect
 If the model is not configured or fails, the admin still gets the traditional-rule plan, clearly labeled.
 
 ## Tech stack
-Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Vitest · OpenAI TypeScript SDK (Responses API with structured output) · `qrcode` · `lucide-react` · `geist` (fonts bundled, so builds work offline). The waiter screens were designed with Google Stitch and rebuilt in React.
+Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Vitest · OpenAI TypeScript SDK (Responses API with structured output) · GSAP · `qrcode` · `lucide-react` · `geist` (fonts bundled, so builds work offline). The waiter screens were designed with Google Stitch and rebuilt in React.
+
+## Menu pictures
+The menu looks for photos in `public/productos/` and falls back to the team's own drawings in `public/ilustraciones/`. **Photos are not in this repository** because we have not confirmed the right to publish them, so a fresh clone shows the drawings. File names are listed in [`public/productos/README.md`](public/productos/README.md). Every picture on the menu is labeled as a reference photo or drawing.
+
+## Third-party code and licenses
+| What | Where | Note |
+|---|---|---|
+| Dish orbit carousel | `src/components/ui/` | **Not written by the team.** Adapted during the event from [Food Menu Scroll Carousel](https://21st.dev/@kedhareswer/components/dish-orbit-carousel) by **Kedhareswer Naidu** (@kedhareswer), listed there under the **MIT License** ([notice](src/components/ui/LICENSE-dish-orbit-carousel.txt)). Kept: orbit swap, two-weight title and color arc. Removed: scroll pinning, ratings, likes, chef names, embedded font and demo photos. Rebuilt for phones. |
+| GSAP 3.15 | animation library | Free under GreenSock's [Standard "no charge" license](https://gsap.com/standard-license), which is not an open-source license. |
+
+Other dependencies are listed in `package.json`.
 
 ## Install and run
 Requires Node.js 22+.
@@ -130,6 +146,8 @@ On the official case, the traditional rule leaves **3 supplies below minimum** a
 - PINs are set in the environment and meant for a prototype: no PIN management screen or per-person lockout.
 - No sound or push notifications yet; the waiter sees counters while the app is open.
 - A confirmed order cannot be cancelled yet.
+- Soda brands share one stock figure.
+- The menu animation was checked in a desktop browser at phone size, not yet on a physical phone.
 - The demand baseline uses only the observed days (two in the official data), so it is a stated assumption, not a validated forecast.
 
 ## AI usage declaration
