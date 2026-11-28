@@ -155,3 +155,6 @@ On the official case, the traditional rule leaves **3 supplies below minimum** a
 
 ## AI usage declaration
 See [`AI_USAGE.md`](AI_USAGE.md).
+
+## Prompts, configuration and resources
+See [`docs/prompts.md`](docs/prompts.md): the product's AI instructions and settings, the Google Stitch prompts and the other resources used.

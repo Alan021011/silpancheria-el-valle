@@ -5,9 +5,11 @@ _Kept up to date during the event._
 ## 1. AI tools used
 | Tool | Used for |
 |---|---|
-| Claude Code (Anthropic) | Transcribing the official dataset into JSON, checking the expected results of the test case, feedback on the product flow, writing code and tests, drafting documentation, adapting a third-party carousel component to the diner's menu and drawing the placeholder SVG illustrations. |
+| Claude Code (Anthropic) | Transcribing the official dataset into JSON, checking the expected results of the test case, feedback on the product flow, writing code and tests, drafting documentation, adapting a third-party carousel component to the diner's menu and drawing the placeholder SVG illustrations. Claude was also used to draft the presentation. |
 | Google Stitch | UI design of the waiter screens from text prompts: service inbox, my tables, new order and charge. The layouts were rebuilt by hand in React. |
 | OpenAI API (`gpt-6.2-sol` by default) | Inside the product: purchase and menu-price recommendations for the admin. |
+
+Prompts and settings: [`docs/prompts.md`](docs/prompts.md).
 
 ## 2. What the team decided, designed or built directly
 - The client-first flow: a digital menu from a QR or NFC card, with table and waiter on screen, a call-waiter button, and an order timeline with waiter approval.
