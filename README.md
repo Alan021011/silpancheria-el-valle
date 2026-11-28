@@ -10,11 +10,11 @@ One flow from the client's phone to the real cost of each dish.
 
 | Screen | Route | What it does |
 |---|---|---|
-| **Client** (public) | `/m/<table>` | Digital menu opened from a QR or NFC card: table and waiter, live availability, order, tracking timeline, call the waiter, running total. No app to install, no sign-up. |
-| Waiter / Cashier | `/mesero` | Inbox (orders to confirm, calls, tickets ready to serve), table visits with QR codes, and manual order taking. |
+| **Client** (public) | `/m/<table>` | Digital menu from a QR or NFC card: table and waiter, live availability, order with a kitchen note, tracking timeline, call the waiter (help or bill, with payment choice), bill and receipt. No app to install, no sign-up. |
+| Waiter / Cashier | `/mesero` | Phone-first app (designed with Google Stitch): only their assigned tables; approve, check at the table, edit or reject orders; take orders by voice; serve; charge and close accounts. |
 | Kitchen | `/cocina` | Only dishes: Pending → In progress → Ready. |
 | Bar | `/barra` | Only drinks, same flow. |
-| Admin | `/admin` | Sales, stock alerts, cost and margin after supplier price changes, and AI recommendations to approve or reject. |
+| Admin | `/admin` | Sales, stock alerts, cost and margin after supplier price changes, AI recommendations to approve or reject, table assignment, cash summary and action log. |
 
 All screens are in **Spanish and English** (toggle in the header).
 
@@ -30,11 +30,24 @@ Waiter-taken orders start already confirmed.
 - **Live availability:** the menu shows how many units the stock can still cover. After the official test case it shows 1 juice and, from the shared beef, 3 classic silpanchos, 2 special or 4 trancapechos.
 
 ### Table access
-- The waiter opens a visit, which creates a 4-digit code.
+- The waiter opens a visit, which creates a 4-digit code. Taking an order on a closed table opens it, so every dine-in order belongs to an account.
 - The waiter's QR carries that code and lets the client straight in. A fixed NFC card or printed QR points to `/m/<table>` and asks for the code.
-- Access stops when the visit is closed, so a photo of the card cannot be used later from home. A table cannot close with unconfirmed or undelivered orders.
+- **New code** keeps phones already inside; **Disconnect** signs every phone out. Rejecting a suspicious order can disconnect in the same step.
+- Access stops when the visit is paid or closed. A paid visit keeps read-only access to its own receipt.
 - After 8 wrong codes the table locks until the waiter issues a new one.
 - The client API returns only that visit and the public menu: no costs, stock levels, other tables or recommendations.
+
+### Billing
+- One account per table visit, merging all its orders. It can be charged only when nothing is pending or undelivered.
+- Takeaway orders are charged when taken (one container per dish is deducted).
+- Cash (with change), QR (the waiter must confirm the money arrived in the bank app), card (on the restaurant's terminal), or a split across several methods that must add up exactly.
+- The app **records** payments only: it moves no money and stores no card data. The summary is not a tax invoice.
+
+### Staff access
+- One PIN per person (`ADMIN_PIN`, `KITCHEN_PIN`, `WAITER_PINS`) with a signed session cookie.
+- A waiter reaches only the waiter app and their assigned tables; the kitchen only its boards; permissions are enforced on the server.
+- The admin assigns tables; reassigning an open table moves its account too. Staff actions are logged.
+- With no PIN configured the app runs in **open demo mode**, for the developer's own machine only.
 
 ## Target users
 Diners, waiters, cashiers, kitchen and bar staff, and the owner/administrator of a small traditional restaurant in Cochabamba.
@@ -42,12 +55,14 @@ Diners, waiters, cashiers, kitchen and bar staff, and the owner/administrator of
 ## Architecture
 ```
 src/lib/domain/   Deterministic engine (no AI): routing, deduction, cost, margin, alerts, availability
-src/lib/state/    App state + pure transitions, restricted client view; Store interface (in-memory today)
+src/lib/state/    Pure transitions (tables, orders, billing, admin), client view, file store
+src/lib/auth/     Roles, permissions, per-role view of the state, PIN sessions
 src/lib/ai/       Facts builder, traditional rule, OpenAI planner, guardrails, metrics
-src/app/api/      Route handlers (client/*, orders, tables, calls, prices, recommendations, state)
-src/app/(staff)/  Staff screens
+src/app/api/      Route handlers (client/*, orders, tables, calls, bills, assignments, ...)
+src/app/(staff)/  Kitchen, bar and admin screens
+src/app/mesero/   Waiter app (components in src/components/waiter/)
 src/app/m/        Client digital menu
-src/proxy.ts      Optional staff PIN
+src/proxy.ts      Role-based route guard
 data/             Official challenge dataset (JSON) + live-demo case with expected results
 ```
 
@@ -65,7 +80,7 @@ data/             Official challenge dataset (JSON) + live-demo case with expect
 If the model is not configured or fails, the admin still gets the traditional-rule plan, clearly labeled.
 
 ## Tech stack
-Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Vitest · OpenAI TypeScript SDK (Responses API with structured output) · `qrcode`.
+Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Vitest · OpenAI TypeScript SDK (Responses API with structured output) · `qrcode` · `lucide-react` · `geist` (fonts bundled, so builds work offline). The waiter screens were designed with Google Stitch and rebuilt in React.
 
 ## Install and run
 Requires Node.js 22+.
@@ -78,7 +93,7 @@ npm test
 ```
 
 ### Using real phones on the same Wi-Fi
-1. Set `STAFF_PIN` in `.env.local`, so a client's phone cannot open the staff screens.
+1. Set `ADMIN_PIN`, `KITCHEN_PIN`, `WAITER_PINS` (and ideally `AUTH_SECRET`) in `.env.local`, so a client's phone cannot open the staff screens.
 2. Run `npm run build`, then `npm start`.
 3. Open the staff screens through the laptop's network address, for example `http://192.168.1.20:3000/mesero`. The QR codes use the address you opened.
 4. Allow Node.js through the firewall if asked. Some public Wi-Fi networks block device-to-device traffic; a phone hotspot is an alternative.
@@ -92,7 +107,9 @@ npm test
 4. `/cocina` shows only dishes and `/barra` only drinks. Move the tickets forward.
 5. `/admin`: beef at 440 g and orange at 500 g (both alerts), 8 containers used, sales 504 Bs.
 6. `/admin`: **Generar recomendación**. Compare the rule and the AI on the same metrics, then approve or reject.
-7. Client flow: `/mesero` → **Mesas** → open a table → **Ver QR**. The phone shows the menu with the live availability from step 5.
+7. Client flow: `/mesero` (Carlos) → **Mis mesas** → open table 5 → **Ver QR**. The phone shows the menu with the live availability from step 5. Order, approve in **Atención**, prepare in `/cocina` or `/barra`, serve, then **Cobrar**.
+
+**Cargar los 3 pedidos del caso** opens tables 1 and 3 automatically.
 
 Expected values are checked in `src/lib/domain/engine.test.ts` against `data/caso_practico.json`.
 
@@ -109,10 +126,11 @@ On the official case, the traditional rule leaves **3 supplies below minimum** a
 **Extra synthetic demo data:** the dataset has no waiters or tables. The waiter names and tables 1–6 in `src/lib/domain/staff.ts` are fictitious.
 
 ## Known limits
-- State is in memory: one server process, reset on restart. It does not work on serverless hosting with several instances; a database store can implement the same `Store` interface (`src/lib/state/store.ts`).
-- The staff PIN is a single shared PIN, meant for a prototype, not per-user accounts.
+- Data is saved to a local JSON file (`.data/state.json`): one server process. It does not suit serverless hosting with several instances; a database store can implement the same `Store` interface.
+- PINs are set in the environment and meant for a prototype: no PIN management screen or per-person lockout.
+- No sound or push notifications yet; the waiter sees counters while the app is open.
+- A confirmed order cannot be cancelled yet.
 - The demand baseline uses only the observed days (two in the official data), so it is a stated assumption, not a validated forecast.
-- Payment is handled by the waiter, outside the app.
 
 ## AI usage declaration
 See [`AI_USAGE.md`](AI_USAGE.md).

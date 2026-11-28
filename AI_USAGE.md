@@ -6,6 +6,7 @@ _Kept up to date during the event._
 | Tool | Used for |
 |---|---|
 | Claude Code (Anthropic) | Transcribing the official dataset into JSON, checking the expected results of the test case, feedback on the product flow, writing code and tests, drafting documentation. |
+| Google Stitch | UI design of the waiter screens from text prompts: service inbox, my tables, new order and charge. The layouts were rebuilt by hand in React. |
 | OpenAI API (`gpt-6.2-sol` by default) | Inside the product: purchase and menu-price recommendations for the admin. |
 
 ## 2. What the team decided, designed or built directly
@@ -15,6 +16,8 @@ _Kept up to date during the event._
 - Using the OpenAI API for the product's AI.
 - The AI tasks (smart purchasing + price impact), because they match the live-demo case.
 - The split between deterministic modules and the AI module (see README.md).
+- The waiter flow: tables assigned by the admin, approving or rejecting digital orders (checking odd ones at the table), taking orders the traditional way, alerts from tables and kitchen, and charging after serving while recording the payment method.
+- Designing the waiter screens with Google Stitch.
 
 ## 3. AI inside the product
 - **Input:** facts computed by code from the official data: stock, minimums, forecast need for the next day, waste per day, price trend and margins. Only aggregated business figures are sent, with no diner or staff data, and response storage is turned off (`store: false`).
@@ -36,5 +39,6 @@ _Kept up to date during the event._
 | The model is unavailable during the demo | Rule-based fallback, labeled in the UI. |
 | A forecast that looks more certain than it is | The forecast method and observed days are shown under "Supuestos" (assumptions). |
 | AI-generated code with hidden errors | Automated tests, including every expected value of the official case and the access rules. |
-| Someone orders or snoops from outside the table | Per-visit code, access revoked on close, a restricted client API and a staff PIN. |
+| Someone orders or snoops from outside the table | Per-visit code, access revoked on payment or close, one-step disconnect, a restricted client API and per-person PINs with server-side permissions. |
+| A design tool invents menu facts or legal claims | Generated screens were used for layout only; all content comes from the official data. |
 | Personal data | None collected: diners do not sign up. The dataset is synthetic; waiter names are fictitious. |
