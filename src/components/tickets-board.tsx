@@ -13,7 +13,7 @@ const COLORS: Record<TicketStatus, string> = {
 export function TicketsBoard({ area }: { area: Area }) {
   const { t, state, call, productName } = useApp();
   const tickets = (state?.orders ?? []).flatMap((o) =>
-    o.tickets.filter((tk) => tk.area === area).map((tk) => ({ ...tk, order: o })),
+    o.tickets.filter((tk) => tk.area === area && tk.delivery !== "entregado").map((tk) => ({ ...tk, order: o })),
   );
 
   return (
@@ -46,7 +46,7 @@ export function TicketsBoard({ area }: { area: Area }) {
                     </ul>
                     {col !== "Listo" && (
                       <button
-                        onClick={() => call(`/api/orders/${tk.order.id}`, "PATCH", { area }).catch(() => undefined)}
+                        onClick={() => call(`/api/orders/${tk.order.id}`, "PATCH", { action: "advance", area }).catch(() => undefined)}
                         className="w-full rounded-lg bg-amber-900 px-3 py-1.5 text-sm font-medium text-white"
                       >
                         {t.next[col]}
