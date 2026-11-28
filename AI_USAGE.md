@@ -5,19 +5,20 @@ _Kept up to date during the event._
 ## 1. AI tools used
 | Tool | Used for |
 |---|---|
-| Claude Code (Anthropic) | Transcribing the official dataset into JSON, checking the expected results of the test case, writing code and tests, drafting documentation. |
-| Claude Opus 5.5 (Anthropic API) | Inside the product: purchase and menu-price recommendations for the admin. |
+| Claude Code (Anthropic) | Transcribing the official dataset into JSON, checking the expected results of the test case, feedback on the product flow, writing code and tests, drafting documentation. |
+| OpenAI API (`gpt-6.2-sol` by default) | Inside the product: purchase and menu-price recommendations for the admin. |
 
 ## 2. What the team decided, designed or built directly
-- The choice of AI tasks (smart purchasing + price impact), because they match the live-demo case.
-- The split between deterministic modules and the AI module (see the table in README.md).
-- The traditional rule used as the baseline and the metrics used to compare plans.
-- How the ambiguous rules in the brief were interpreted (see `data/README.md`).
-- Human approval before any AI suggestion is applied.
+- The client-first flow: a digital menu from a QR or NFC card, with table and waiter on screen, a call-waiter button, and an order timeline with waiter approval.
+- Approving the improvements discussed on that flow: table codes, stock deducted at confirmation, separate tracking for dishes and drinks, and live sold-out status.
+- Using the web instead of a native app, so diners install nothing.
+- Using the OpenAI API for the product's AI.
+- The AI tasks (smart purchasing + price impact), because they match the live-demo case.
+- The split between deterministic modules and the AI module (see README.md).
 
 ## 3. AI inside the product
-- **Input:** facts computed by code from the official data: stock, minimums, forecast need for the next day, waste per day, price trend and margins. The model does not calculate them.
-- **Output:** a JSON plan (Zod schema) with purchases, price actions, a summary and a confidence level.
+- **Input:** facts computed by code from the official data: stock, minimums, forecast need for the next day, waste per day, price trend and margins. Only aggregated business figures are sent, with no diner or staff data, and response storage is turned off (`store: false`).
+- **Output:** a JSON plan (Zod schema) with purchases, price actions, a summary and a confidence level. Token usage is recorded with each recommendation.
 - **Guardrails:**
   - Supplies and products that do not exist are dropped.
   - Suppliers and costs always come from the catalog.
@@ -33,6 +34,7 @@ _Kept up to date during the event._
 | The model invents supplies, suppliers or prices | Facts are passed in; the validator drops unknown IDs and recomputes costs from the catalog. |
 | Extreme price suggestions | Hard cap of +20% per step in 0.50 Bs increments, plus human approval. |
 | The model is unavailable during the demo | Rule-based fallback, labeled in the UI. |
-| A forecast that looks more certain than it is | The forecast method and the observed days are shown under "Supuestos" (assumptions). |
-| AI-generated code with hidden errors | Deterministic rules are tested against every expected value of the official case (26 tests). |
-| Personal data | None is used: the dataset is synthetic business data from the organizers. |
+| A forecast that looks more certain than it is | The forecast method and observed days are shown under "Supuestos" (assumptions). |
+| AI-generated code with hidden errors | Automated tests, including every expected value of the official case and the access rules. |
+| Someone orders or snoops from outside the table | Per-visit code, access revoked on close, a restricted client API and a staff PIN. |
+| Personal data | None collected: diners do not sign up. The dataset is synthetic; waiter names are fictitious. |
