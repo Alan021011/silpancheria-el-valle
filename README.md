@@ -99,7 +99,9 @@ Expected values are checked in `src/lib/domain/engine.test.ts` against `data/cas
 ## AI evaluation (same case, same metrics)
 `evaluatePlan` (`src/lib/ai/rule.ts`) scores each plan against the next-day forecast: supplies that run out, supplies below minimum at the next close, purchase cost, overbuying and average dish margin.
 
-On the official case, the traditional rule leaves **3 supplies below minimum** after the next service day: beef, orange and potato. The rule misses potato because it is still above minimum today. `src/lib/ai/ai.test.ts` covers that gap, the guardrails, the fallbacks, and that a forecast-aware plan closes the gap. Those tests use a stand-in planner; they do not measure the live model.
+On the official case, the traditional rule leaves **3 supplies below minimum** after the next service day: beef, orange and potato. The rule misses potato because it is still above minimum today. `src/lib/ai/ai.test.ts` covers that gap, the guardrails, the fallbacks, and that a forecast-aware plan closes the gap. Those tests use a stand-in planner.
+
+**Live model results** (5 runs, with limits): [`docs/evidence/ai-evaluation.md`](docs/evidence/ai-evaluation.md). In short, the AI beats the traditional rule, but its purchase quantities equal a simple forecast formula, and its price suggestions vary between runs.
 
 ## Data
 [`data/`](data/) holds the **official challenge dataset** from the organizers (synthetic business data, no personal data). See [`data/README.md`](data/README.md) for how ambiguities were interpreted.
