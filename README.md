@@ -148,7 +148,7 @@ On the official case, the traditional rule leaves **3 supplies below minimum** a
 - Settings cannot add waiters beyond the three with PINs, nor change dishes, supplies or recipes.
 - Menu photos are not part of the backup file.
 - Times are measured between button presses, so a late press counts as a longer wait. Orders from before this feature have no times.
-- The waiter's phone rings for a new order to approve, a call, a plate ready or a voided order, only while the app is open on screen (browsers allow sound after the first tap). There are no push notifications, and kitchen and bar screens do not ring.
+- The waiter's phone rings for a new order to approve, a call, a plate ready or a voided order; the kitchen and bar screens ring for a new or voided ticket. Only while the page is open, and after one tap on it (browsers block sound until then). There are no push notifications.
 - Only the owner can void an approved, unpaid order, choosing whether the ingredients return to inventory or count as waste. Kitchen, bar and the order's waiter are told on their screens.
 - Purchases and waste are typed in by the admin. A wrong entry is not edited: it is undone (stock and, for a purchase, the price change go back) and typed again. A purchase that was already partly used cannot be undone. The waste report values every loss at today's supply price.
 - The AI's explanation, the guardrail warnings and the action log are in Spanish even with the interface in English.

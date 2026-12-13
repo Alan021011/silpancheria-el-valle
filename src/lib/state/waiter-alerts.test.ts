@@ -3,7 +3,7 @@ import { staffView, waiterActor } from "../auth/actor";
 import { acknowledgeCancelByWaiter, advanceTicket, submitClientOrder } from "./orders";
 import { cancelConfirmedOrder } from "./stock";
 import { NOW, openAt, waiterOrder } from "./test-helpers";
-import { alertKeys, readyTickets, voidedOrders } from "./waiter-alerts";
+import { alertKeys, boardKeys, readyTickets, voidedOrders } from "./waiter-alerts";
 
 const carlos = waiterActor("carlos")!;
 /** Table 3 belongs to Carlos; PED-101 is a plate already ready. */
@@ -31,5 +31,16 @@ describe("what rings on the waiter's phone", () => {
 
   it("only acknowledges voided orders", () => {
     expect(() => acknowledgeCancelByWaiter(ready(), "PED-101")).toThrow("no está anulado");
+  });
+});
+
+describe("what rings in the kitchen and the bar", () => {
+  it("rings for a new ticket of that area until someone starts it, and for a voided one", () => {
+    const s = waiterOrder(openAt(3), [{ product_id: "PROD-01", qty: 1 }], "Mesa 3").state;
+    expect(boardKeys(s.orders, "Cocina")).toEqual(["nuevo:PED-101"]);
+    expect(boardKeys(s.orders, "Barra")).toEqual([]);
+    expect(boardKeys(advanceTicket(s, "PED-101", "Cocina", NOW).orders, "Cocina")).toEqual([]);
+    const voided = cancelConfirmedOrder(s, "PED-101", { reason: "Error", return_stock: true }, NOW);
+    expect(boardKeys(voided.orders, "Cocina")).toEqual(["anulado:PED-101"]);
   });
 });

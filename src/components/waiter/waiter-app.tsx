@@ -3,6 +3,7 @@
 import { BellRing, LogOut, ReceiptText, Table2, Volume2, VolumeX } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useApp } from "@/components/app-context";
+import { useAlertSound, WAITER_TONE } from "@/components/use-alert-sound";
 import { staffView, waiterActor } from "@/lib/auth/actor";
 import { staffWaiters, waiterName } from "@/lib/domain/staff";
 import { waiterDict } from "@/lib/i18n-waiter";
@@ -14,7 +15,6 @@ import { TakeOrderTab } from "./take-order-tab";
 import { assignedTables, TablesTab } from "./tables-tab";
 import { useIdentity } from "./use-identity";
 import { Button, WaiterContext, type WaiterCtx } from "./ui";
-import { useAlertSound } from "./use-alert-sound";
 import { VoidedNotices } from "./voided-notices";
 
 type Tab = "service" | "tables" | "order";
@@ -36,7 +36,7 @@ export function WaiterApp() {
   }, [state, waiterId]);
 
   const alerts = useMemo(() => (view ? alertKeys(view) : null), [view]);
-  const sound = useAlertSound(alerts);
+  const sound = useAlertSound(alerts, "waiter-sound", WAITER_TONE);
 
   const run = useCallback<WaiterCtx["run"]>(async (fn) => {
     setError(null);

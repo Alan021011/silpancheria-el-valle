@@ -1,9 +1,11 @@
 "use client";
 import { useApp } from "./app-context";
 import { Elapsed } from "./elapsed";
+import { BOARD_TONE, useAlertSound } from "./use-alert-sound";
 import { itemLabel } from "@/lib/domain/menu";
 import type { Area, TicketStatus } from "@/lib/domain/types";
 import { ticketWait } from "@/lib/state/times";
+import { boardKeys } from "@/lib/state/waiter-alerts";
 
 const COLUMNS: TicketStatus[] = ["Pendiente", "En preparación", "Listo"];
 const COLORS: Record<TicketStatus, string> = {
@@ -15,6 +17,7 @@ const COLORS: Record<TicketStatus, string> = {
 /** Kitchen or bar board: only the items routed to this area. */
 export function TicketsBoard({ area }: { area: Area }) {
   const { t, state, call, lang } = useApp();
+  const sound = useAlertSound(state ? boardKeys(state.orders, area) : null, "board-sound", BOARD_TONE);
   const all = (state?.orders ?? []).flatMap((o) => o.tickets.filter((tk) => tk.area === area).map((tk) => ({ ...tk, order: o })));
   const tickets = all.filter((tk) => tk.order.status === "confirmed" && tk.delivery !== "entregado");
   // Voided by the owner: stays on screen until someone here says they saw it.
@@ -22,9 +25,21 @@ export function TicketsBoard({ area }: { area: Area }) {
 
   return (
     <div>
-      <h1 className="mb-4 text-2xl font-bold text-amber-950">
-        {area === "Cocina" ? `🍳 ${t.kitchen}` : `🥤 ${t.bar}`}
-      </h1>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold text-amber-950">
+          {area === "Cocina" ? `🍳 ${t.kitchen}` : `🥤 ${t.bar}`}
+        </h1>
+        {state && (
+          <button
+            type="button"
+            onClick={sound.toggle}
+            aria-pressed={sound.on}
+            className={`min-h-11 rounded-lg px-4 text-sm font-semibold ${sound.blocked ? "bg-red-700 text-white" : "border border-amber-900/20 bg-white text-amber-950"}`}
+          >
+            {sound.blocked ? `🔔 ${t.tapForSound}` : sound.on ? `🔊 ${t.soundOn}` : `🔇 ${t.soundOff}`}
+          </button>
+        )}
+      </div>
       {voided.length > 0 && (
         <div className="mb-4 space-y-2" role="alert">
           {voided.map((tk) => (
