@@ -52,6 +52,8 @@ export interface Order {
   /** Set only when the owner voids an approved order (not when a diner cancels). */
   cancelled_at?: string;
   cancel_reason?: string;
+  /** The waiter acknowledged that the order was voided. */
+  waiter_seen_cancel?: boolean;
   /** Empty until the order is confirmed. */
   consumed: Quantities;
   tickets: Ticket[];
@@ -155,6 +157,8 @@ export interface StockMovement {
   value_bs: number;
   reason?: string;
   at: string;
+  /** A mistyped entry, undone by the owner. Kept so the history stays honest. */
+  voided_at?: string;
 }
 
 export interface AppState {

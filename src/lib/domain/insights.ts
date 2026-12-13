@@ -12,7 +12,7 @@ export function wasteLog(official: WasteRecord[], movements: StockMovement[], un
   return [
     ...official,
     ...movements
-      .filter((m) => m.kind === "merma")
+      .filter((m) => m.kind === "merma" && !m.voided_at)
       .map((m) => ({ id: m.id, date: localDay(m.at), supply_id: m.supply_id, qty_lost: m.qty, unit: units[m.supply_id], reason: m.reason ?? "" })),
   ];
 }

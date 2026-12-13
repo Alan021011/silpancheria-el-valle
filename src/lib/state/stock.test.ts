@@ -7,7 +7,8 @@ import { wasteLog, wasteReport } from "../domain/insights";
 import { createInitialState } from "./initial";
 import { payBill } from "./billing";
 import { acknowledgeCancel, advanceTicket, cancelClientOrder, submitClientOrder } from "./orders";
-import { cancelConfirmedOrder, logWaste, receivePurchase } from "./stock";
+import { updateSupplyPrice } from "./admin";
+import { cancelConfirmedOrder, logWaste, receivePurchase, voidMovement } from "./stock";
 import { tableStatus } from "./table-status";
 import { NOW, openAt, serve, waiterOrder } from "./test-helpers";
 
@@ -124,5 +125,50 @@ describe("voiding an approved order", () => {
   it("does not show the kitchen an order the diner cancelled before approval", () => {
     const sent = submitClientOrder(openAt(3), "tok-3", [{ product_id: "PROD-05", qty: 1 }], NOW).state;
     expect(staffView(cancelClientOrder(sent, "tok-3", id), KITCHEN).orders).toEqual([]);
+  });
+});
+
+describe("undoing a mistyped movement", () => {
+  const later = "2026-11-28T13:00:00.000Z";
+  const buy = (s = start, total_bs = 560, at = NOW) => receivePurchase(s, { supply_id: BEEF, qty: 10_000, total_bs }, at);
+
+  it("takes a purchase back, with the price it had set", () => {
+    const s = voidMovement(buy(), "MOV-001", later);
+    expect(s.stock[BEEF]).toBe(start.stock[BEEF]);
+    expect(s.prices[BEEF]).toBe(start.prices[BEEF]);
+    expect(s.priceLog).toEqual([]);
+    expect(s.stockLog[0].voided_at).toBe(later);
+  });
+
+  it("keeps a newer price, and still ends at the original once both are undone", () => {
+    const two = buy(buy(), 600, later);
+    const first = voidMovement(two, "MOV-001", later);
+    expect(first.prices[BEEF]).toBeCloseTo(0.06, 9);
+    expect(first.priceLog).toMatchObject([{ from_bs: 0.048 }]);
+    expect(voidMovement(first, "MOV-002", later).prices[BEEF]).toBe(0.048);
+
+    const manual = updateSupplyPrice(buy(), BEEF, 0.05, later);
+    expect(voidMovement(manual, "MOV-001", later).prices[BEEF]).toBe(0.05);
+  });
+
+  it("returns wasted food to the inventory and drops it from the report", () => {
+    const wasted = logWaste(start, { supply_id: BEEF, qty: 200, reason: "x" }, NOW);
+    const s = voidMovement(wasted, "MOV-001", later);
+    expect(s.stock[BEEF]).toBe(start.stock[BEEF]);
+    expect(wasteLog(wasteData, s.stockLog, supplyUnits)).toHaveLength(wasteData.length);
+  });
+
+  it("can undo the waste of a voided order that was not really cooked", () => {
+    const placed = waiterOrder(openAt(3), [{ product_id: "PROD-01", qty: 1 }], "Mesa 3").state;
+    const lost = cancelConfirmedOrder(placed, "PED-101", { reason: "x", return_stock: false }, NOW);
+    const beef = lost.stockLog.find((m) => m.supply_id === BEEF)!;
+    expect(voidMovement(lost, beef.id, later).stock[BEEF]).toBe(start.stock[BEEF]);
+  });
+
+  it("refuses twice, unknown ids and a purchase that was already used", () => {
+    expect(() => voidMovement(voidMovement(buy(), "MOV-001", later), "MOV-001", later)).toThrow("ya fue anulado");
+    expect(() => voidMovement(start, "MOV-009", later)).toThrow("no encontrado");
+    const used = logWaste(buy(), { supply_id: BEEF, qty: start.stock[BEEF] + 1, reason: "x" }, NOW);
+    expect(() => voidMovement(used, "MOV-001", later)).toThrow("Ya se usó");
   });
 });

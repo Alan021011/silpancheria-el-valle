@@ -97,3 +97,38 @@ export function cancelConfirmedOrder(
   }
   return next;
 }
+
+/**
+ * Undoes a mistyped purchase or waste entry. Stock goes back, and if the
+ * purchase had changed the supply price, that change is removed from the price
+ * history: the next change then starts from the earlier price.
+ */
+export function voidMovement(s: AppState, movementId: string, now: string): AppState {
+  const move = s.stockLog.find((m) => m.id === movementId);
+  if (!move) throw new DomainError("Movimiento no encontrado");
+  if (move.voided_at) throw new DomainError("Ese movimiento ya fue anulado");
+
+  const { supply_id } = move;
+  const stock = round2(s.stock[supply_id] + (move.kind === "compra" ? -move.qty : move.qty));
+  if (stock < 0) throw new DomainError("Ya se usó parte de esa compra. Registra la diferencia como merma");
+
+  let { prices, priceLog } = s;
+  // A purchase and the price change it caused share the same timestamp.
+  const i = move.kind === "compra" ? priceLog.findIndex((c) => c.supply_id === supply_id && c.at === move.at) : -1;
+  if (i >= 0) {
+    const gone = priceLog[i];
+    const following = priceLog.slice(i + 1).find((c) => c.supply_id === supply_id);
+    priceLog = priceLog.filter((c) => c !== gone).map((c) => (c === following ? { ...c, from_bs: gone.from_bs } : c));
+    // Only when nothing changed the price afterwards does the current price go back.
+    if (!following) prices = { ...prices, [supply_id]: gone.from_bs };
+  }
+
+  return {
+    ...s,
+    version: s.version + 1,
+    stock: { ...s.stock, [supply_id]: stock },
+    prices,
+    priceLog,
+    stockLog: s.stockLog.map((m) => (m.id === movementId ? { ...m, voided_at: now } : m)),
+  };
+}
