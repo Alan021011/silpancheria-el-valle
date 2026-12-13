@@ -44,7 +44,7 @@ export function MenuView({ menu, photos, cart, setCart, lang, mode, onMode, inde
       fit: m.fit,
       accent: m.accent,
       count: qtyOf(cart, p.id),
-      caption: m.own ? "" : t.illustration,
+      caption: m.own ? "" : p.id === "PROD-04" ? t.juicePhoto : t.refPhoto,
     };
   });
 
