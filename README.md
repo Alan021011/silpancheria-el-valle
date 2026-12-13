@@ -14,7 +14,7 @@ One flow from the client's phone to the real cost of each dish.
 | Waiter / Cashier | `/mesero` | Phone-first app (designed with Google Stitch): only their assigned tables; approve, check at the table, edit or reject orders; take orders by voice; serve; charge and close accounts. |
 | Kitchen | `/cocina` | Only dishes: Pending → In progress → Ready. |
 | Bar | `/barra` | Only drinks, same flow. |
-| Admin | `/admin` | Four tabs. **Overview:** sales, stock alerts, logged waste in money and what a supplier price change does to each dish. **AI recommendation:** traditional rule, forecast formula and AI side by side, to approve or reject. **Inventory and waste:** record purchases received and new waste; a purchase price that differs from the current one updates costs and margins. **Cash and tables:** unpaid orders (the owner can void one), cash summary, table assignment and action log. |
+| Admin | `/admin` | Five tabs. **Overview:** sales, stock alerts, logged waste in money and what a supplier price change does to each dish. **AI recommendation:** traditional rule, forecast formula and AI side by side, to approve or reject. **Inventory and waste:** record purchases received and new waste; a purchase price that differs from the current one updates costs and margins. **Cash and tables:** unpaid orders (the owner can void one), table assignment and action log. **Day close and backup:** sales, payments, sales minus ingredients, supplies used, purchases, waste and voided orders for any date, printable; download or restore all the data. |
 
 All screens are in **Spanish and English** (toggle in the header).
 
@@ -143,7 +143,7 @@ On the official case, the traditional rule leaves **3 supplies below minimum** a
 **Extra synthetic demo data:** the dataset has no waiters or tables. The waiter names and tables 1–6 in `src/lib/domain/staff.ts` are fictitious.
 
 ## Known limits
-- Data is saved to a local JSON file (`.data/state.json`): one server process. It does not suit serverless hosting with several instances; a database store can implement the same `Store` interface.
+- Data is saved to a local JSON file (`.data/state.json`), with automatic copies in `.data/backups/` on the same disk (the last 30 days, and the last 10 taken before a reset or restore). Keep a downloaded backup somewhere else. It runs as one server process. It does not suit serverless hosting with several instances; a database store can implement the same `Store` interface.
 - PINs are set in the environment and meant for a prototype: no PIN management screen or per-person lockout.
 - The waiter's phone rings for a new order to approve, a call, a plate ready or a voided order, only while the app is open on screen (browsers allow sound after the first tap). There are no push notifications, and kitchen and bar screens do not ring.
 - Only the owner can void an approved, unpaid order, choosing whether the ingredients return to inventory or count as waste. Kitchen, bar and the order's waiter are told on their screens.
