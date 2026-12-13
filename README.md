@@ -14,7 +14,7 @@ One flow from the client's phone to the real cost of each dish.
 | Waiter / Cashier | `/mesero` | Phone-first app (designed with Google Stitch): only their assigned tables; approve, check at the table, edit or reject orders; take orders by voice; serve; charge and close accounts. |
 | Kitchen | `/cocina` | Only dishes: Pending → In progress → Ready. |
 | Bar | `/barra` | Only drinks, same flow. |
-| Admin | `/admin` | Five tabs. **Overview:** sales, stock alerts, logged waste in money and what a supplier price change does to each dish. **AI recommendation:** traditional rule, forecast formula and AI side by side, to approve or reject. **Inventory and waste:** record purchases received and new waste; a purchase price that differs from the current one updates costs and margins. **Cash and tables:** unpaid orders (the owner can void one), table assignment and action log. **Day close and backup:** sales, payments, sales minus ingredients, supplies used, purchases, waste and voided orders for any date, printable; download or restore all the data. |
+| Admin | `/admin` | Six tabs. **Overview:** sales, stock alerts, logged waste in money and what a supplier price change does to each dish. **AI recommendation:** traditional rule, forecast formula and AI side by side, to approve or reject. **Inventory and waste:** record purchases received and new waste; a purchase price that differs from the current one updates costs and margins. **Cash and tables:** unpaid orders (the owner can void one), table assignment and action log. **Day close and backup:** sales, payments, sales minus ingredients, supplies used, purchases, waste and voided orders for any date, printable; download or restore all the data. **Settings:** restaurant name, number of tables, waiter names, sale prices with each dish's ingredient cost and margin, and the restaurant's own dish photos. |
 
 All screens are in **Spanish and English** (toggle in the header).
 
@@ -89,7 +89,7 @@ If the model is not configured or fails, the admin still gets the traditional-ru
 Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Vitest · OpenAI TypeScript SDK (Responses API with structured output) · GSAP · `qrcode` · `lucide-react` · `geist` (fonts bundled, so builds work offline). The waiter screens were designed with Google Stitch and rebuilt in React.
 
 ## Menu pictures
-The menu looks for photos in `public/productos/` and falls back to the team's own drawings in `public/ilustraciones/`. **Photos are not in this repository** because we have not confirmed the right to publish them, so a fresh clone shows the drawings. File names are listed in [`public/productos/README.md`](public/productos/README.md). Every picture on the menu is labeled as a reference photo or drawing.
+The menu shows the team's own drawings from `public/ilustraciones/` until the restaurant uploads its own photo of a dish under Admin → Settings (on a phone it can be taken on the spot). Uploaded photos are reduced in the browser and kept in `.data/photos/`, not in this repository.
 
 ## Third-party code and licenses
 | What | Where | Note |
@@ -140,11 +140,13 @@ On the official case, the traditional rule leaves **3 supplies below minimum** a
 ## Data
 [`data/`](data/) holds the **official challenge dataset** from the organizers (synthetic business data, no personal data). See [`data/README.md`](data/README.md) for how ambiguities were interpreted.
 
-**Extra synthetic demo data:** the dataset has no waiters or tables. The waiter names and tables 1–6 in `src/lib/domain/staff.ts` are fictitious.
+**Extra synthetic demo data:** the dataset has no waiters or tables. The starting waiter names and six tables are fictitious; the owner changes them under Settings.
 
 ## Known limits
 - Data is saved to a local JSON file (`.data/state.json`), with automatic copies in `.data/backups/` on the same disk (the last 30 days, and the last 10 taken before a reset or restore). Keep a downloaded backup somewhere else. It runs as one server process. It does not suit serverless hosting with several instances; a database store can implement the same `Store` interface.
-- PINs are set in the environment and meant for a prototype: no PIN management screen or per-person lockout.
+- PINs are set in the environment: there is no PIN management screen. After five wrong PINs that person's sign-in waits a minute.
+- Settings cannot add waiters beyond the three with PINs, nor change dishes, supplies or recipes.
+- Menu photos are not part of the backup file.
 - The waiter's phone rings for a new order to approve, a call, a plate ready or a voided order, only while the app is open on screen (browsers allow sound after the first tap). There are no push notifications, and kitchen and bar screens do not ring.
 - Only the owner can void an approved, unpaid order, choosing whether the ingredients return to inventory or count as waste. Kitchen, bar and the order's waiter are told on their screens.
 - Purchases and waste are typed in by the admin. A wrong entry is not edited: it is undone (stock and, for a purchase, the price change go back) and typed again. A purchase that was already partly used cannot be undone. The waste report values every loss at today's supply price.
