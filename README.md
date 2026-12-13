@@ -14,7 +14,7 @@ One flow from the client's phone to the real cost of each dish.
 | Waiter / Cashier | `/mesero` | Phone-first app (designed with Google Stitch): only their assigned tables; approve, check at the table, edit or reject orders; take orders by voice; serve; charge and close accounts. |
 | Kitchen | `/cocina` | Only dishes: Pending → In progress → Ready. |
 | Bar | `/barra` | Only drinks, same flow. |
-| Admin | `/admin` | Four tabs. **Overview:** sales, stock alerts, logged waste in money and what a supplier price change does to each dish. **AI recommendation:** traditional rule, forecast formula and AI side by side, to approve or reject. **Inventory and waste.** **Cash and tables:** cash summary, table assignment and action log. |
+| Admin | `/admin` | Four tabs. **Overview:** sales, stock alerts, logged waste in money and what a supplier price change does to each dish. **AI recommendation:** traditional rule, forecast formula and AI side by side, to approve or reject. **Inventory and waste:** record purchases received and new waste; a purchase price that differs from the current one updates costs and margins. **Cash and tables:** unpaid orders (the owner can void one), cash summary, table assignment and action log. |
 
 All screens are in **Spanish and English** (toggle in the header).
 
@@ -146,8 +146,8 @@ On the official case, the traditional rule leaves **3 supplies below minimum** a
 - Data is saved to a local JSON file (`.data/state.json`): one server process. It does not suit serverless hosting with several instances; a database store can implement the same `Store` interface.
 - PINs are set in the environment and meant for a prototype: no PIN management screen or per-person lockout.
 - No sound or push notifications yet; the waiter sees counters while the app is open.
-- A confirmed order cannot be cancelled yet.
-- Waste comes from the official log only: the app cannot record new waste yet. It is valued at today's supply price.
+- Only the owner can void an approved, unpaid order, choosing whether the ingredients return to inventory or count as waste. Kitchen and bar are told on their screens; the waiter gets no notice yet.
+- Purchases and waste are typed in by the admin; a wrong entry cannot be edited or undone yet. The waste report values every loss at today's supply price.
 - The AI's explanation, the guardrail warnings and the action log are in Spanish even with the interface in English.
 - Soda brands share one stock figure.
 - The menu animation was checked in a desktop browser at phone size, not yet on a physical phone.
