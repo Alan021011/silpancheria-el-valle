@@ -244,6 +244,12 @@ export function acknowledgeCancel(s: AppState, orderId: string, area: Area): App
   return patchTicket(s, orderId, area, (t) => ({ ...t, cancel_seen: true }));
 }
 
+/** The waiter saw that one of their orders was voided. */
+export function acknowledgeCancelByWaiter(s: AppState, orderId: string): AppState {
+  if (!findOrder(s, orderId).cancelled_at) throw new DomainError("El pedido no está anulado");
+  return patchOrder(s, orderId, (o) => ({ ...o, waiter_seen_cancel: true }));
+}
+
 /** Waiter side: ready -> on the way -> delivered. */
 export function deliverTicket(s: AppState, orderId: string, area: Area, now: string): AppState {
   if (findOrder(s, orderId).status !== "confirmed") throw new DomainError("El pedido fue anulado");

@@ -5,6 +5,7 @@ import { useApp } from "@/components/app-context";
 import { isTakeaway } from "@/lib/domain/engine";
 import { itemLabel } from "@/lib/domain/menu";
 import type { BillTarget } from "@/lib/state/payments";
+import { readyTickets, voidedOrders } from "@/lib/state/waiter-alerts";
 import { PendingCard } from "./pending-card";
 import { Button, Card, minutesSince, money, SectionTitle, useNow, useWaiter } from "./ui";
 
@@ -15,9 +16,7 @@ export function ServiceTab({ onCharge }: { onCharge: (target: BillTarget) => voi
 
   const pending = view.orders.filter((o) => o.status === "pending");
   const calls = view.calls.filter((c) => c.status !== "done");
-  const ready = view.orders.flatMap((o) =>
-    o.tickets.filter((t) => t.status === "Listo" && t.delivery !== "entregado").map((t) => ({ ...t, order: o })),
-  );
+  const ready = readyTickets(view.orders);
   const takeaway = view.orders.filter((o) => isTakeaway(o.mode) && o.status === "confirmed" && !o.bill_id);
   const place = (mode: string) => (isTakeaway(mode) ? w.takeaway : mode.replace("Mesa", w.table));
 
@@ -41,7 +40,7 @@ export function ServiceTab({ onCharge }: { onCharge: (target: BillTarget) => voi
         ))}
       </div>
 
-      {!pending.length && !calls.length && !ready.length && !takeaway.length && <p className="text-center text-wt-muted">{w.allClear}</p>}
+      {!pending.length && !calls.length && !ready.length && !takeaway.length && !voidedOrders(view.orders).length && <p className="text-center text-wt-muted">{w.allClear}</p>}
 
       {pending.length > 0 && (
         <section>

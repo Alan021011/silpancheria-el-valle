@@ -1,18 +1,21 @@
 "use client";
 // The waiter's mobile app: header, three tabs at thumb reach and the pay screen.
-import { BellRing, LogOut, ReceiptText, Table2 } from "lucide-react";
+import { BellRing, LogOut, ReceiptText, Table2, Volume2, VolumeX } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useApp } from "@/components/app-context";
 import { staffView, waiterActor } from "@/lib/auth/actor";
 import { demoWaiters, waiterName } from "@/lib/domain/staff";
 import { waiterDict } from "@/lib/i18n-waiter";
 import type { BillTarget } from "@/lib/state/billing";
+import { alertKeys } from "@/lib/state/waiter-alerts";
 import { PayScreen } from "./pay-screen";
 import { ServiceTab } from "./service-tab";
 import { TakeOrderTab } from "./take-order-tab";
 import { assignedTables, TablesTab } from "./tables-tab";
 import { useIdentity } from "./use-identity";
 import { Button, WaiterContext, type WaiterCtx } from "./ui";
+import { useAlertSound } from "./use-alert-sound";
+import { VoidedNotices } from "./voided-notices";
 
 type Tab = "service" | "tables" | "order";
 
@@ -31,6 +34,9 @@ export function WaiterApp() {
     const actor = waiterId ? waiterActor(waiterId) : null;
     return state && actor ? staffView(state, actor) : null;
   }, [state, waiterId]);
+
+  const alerts = useMemo(() => (view ? alertKeys(view) : null), [view]);
+  const sound = useAlertSound(alerts);
 
   const run = useCallback<WaiterCtx["run"]>(async (fn) => {
     setError(null);
@@ -65,13 +71,10 @@ export function WaiterApp() {
       </div>
     );
   }
-  if (!view || !waiterId) return <p className="p-6">…</p>;
+  if (!view || !waiterId || !alerts) return <p className="p-6">…</p>;
 
   const tables = assignedTables(view.assignments, waiterId);
-  const inbox =
-    view.orders.filter((o) => o.status === "pending").length +
-    view.calls.filter((c) => c.status === "pending").length +
-    view.orders.flatMap((o) => o.tickets).filter((t) => t.status === "Listo" && t.delivery === null).length;
+  const inbox = alerts.length;
 
   const go = (next: Tab) => {
     setError(null);
@@ -103,6 +106,16 @@ export function WaiterApp() {
             </div>
             <div className="flex items-center gap-1">
               {langButton}
+              <button
+                type="button"
+                onClick={sound.toggle}
+                aria-pressed={sound.on}
+                className="flex h-11 w-11 items-center justify-center text-wt-muted"
+                aria-label={sound.on ? w.soundOn : w.soundOff}
+                title={sound.on ? w.soundOn : w.soundOff}
+              >
+                {sound.on ? <Volume2 size={20} /> : <VolumeX size={20} />}
+              </button>
               <button type="button" onClick={signOut} className="flex h-11 w-11 items-center justify-center text-wt-muted" aria-label={w.exit} title={w.exit}>
                 <LogOut size={20} />
               </button>
@@ -116,6 +129,7 @@ export function WaiterApp() {
               {error}
             </p>
           )}
+          {!charging && <VoidedNotices />}
           {charging ? (
             <PayScreen key={charging.kind === "mesa" ? charging.session_id : charging.order_id} target={charging} onClose={() => setCharging(null)} />
           ) : tab === "service" ? (

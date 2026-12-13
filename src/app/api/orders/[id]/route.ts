@@ -3,7 +3,7 @@ import { newSecrets, staffUpdate } from "@/lib/api/staff";
 import { requireOrderAccess, requireRole } from "@/lib/auth/actor";
 import type { Area, OrderItem } from "@/lib/domain/types";
 import { DomainError, type AppState, type RejectReason } from "@/lib/state/model";
-import { acknowledgeCancel, advanceTicket, confirmOrder, deliverTicket, editPendingOrder, findOrder, rejectOrder, verifyOrder } from "@/lib/state/orders";
+import { acknowledgeCancel, acknowledgeCancelByWaiter, advanceTicket, confirmOrder, deliverTicket, editPendingOrder, findOrder, rejectOrder, verifyOrder } from "@/lib/state/orders";
 import { cancelConfirmedOrder } from "@/lib/state/stock";
 import { resetAccess, type VisitSecrets } from "@/lib/state/tables";
 
@@ -15,7 +15,8 @@ type Input =
   | { action: "edit"; items: OrderItem[]; notes?: string }
   | { action: "reject"; reason: RejectReason; disconnect?: boolean }
   | { action: "cancel"; reason: string; return_stock: boolean } // owner only
-  | { action: "cancel_seen"; area: Area }; // kitchen or bar
+  | { action: "cancel_seen"; area: Area } // kitchen or bar
+  | { action: "cancel_ack" }; // the order's waiter
 
 function apply(s: AppState, id: string, input: Input, now: string, secrets: VisitSecrets): AppState {
   switch (input.action) {
@@ -31,6 +32,8 @@ function apply(s: AppState, id: string, input: Input, now: string, secrets: Visi
       return cancelConfirmedOrder(s, id, { reason: String(input.reason ?? ""), return_stock: input.return_stock }, now);
     case "cancel_seen":
       return acknowledgeCancel(s, id, input.area);
+    case "cancel_ack":
+      return acknowledgeCancelByWaiter(s, id);
     case "edit":
       return editPendingOrder(s, id, input.items ?? [], input.notes ?? "");
     case "reject": {
