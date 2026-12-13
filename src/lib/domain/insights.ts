@@ -1,7 +1,21 @@
 // What the owner needs to see: money lost to waste and what a supplier price
 // change does to each dish. Plain arithmetic, no AI.
+import type { StockMovement } from "../state/model";
 import { marginPct, productCost } from "./engine";
-import type { Catalog, OrderItem, Quantities, WasteRecord } from "./types";
+import type { Catalog, OrderItem, Quantities, Unit, WasteRecord } from "./types";
+
+/** Calendar day in the business's own time zone (the server's and the owner's). */
+export const localDay = (iso: string) => new Date(iso).toLocaleDateString("en-CA");
+
+/** The official log plus the waste typed into the app. */
+export function wasteLog(official: WasteRecord[], movements: StockMovement[], units: Record<string, Unit>): WasteRecord[] {
+  return [
+    ...official,
+    ...movements
+      .filter((m) => m.kind === "merma")
+      .map((m) => ({ id: m.id, date: localDay(m.at), supply_id: m.supply_id, qty_lost: m.qty, unit: units[m.supply_id], reason: m.reason ?? "" })),
+  ];
+}
 
 export interface WasteRow extends WasteRecord {
   value_bs: number;

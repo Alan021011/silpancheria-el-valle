@@ -8,6 +8,7 @@ import { RecommendationPanel } from "@/components/recommendation-panel";
 import { catalog } from "@/lib/domain/catalog";
 import { stockAlerts } from "@/lib/domain/engine";
 import { Inventory } from "./inventory";
+import { OpenOrders } from "./open-orders";
 import { Overview } from "./overview";
 import { adminText } from "./text";
 
@@ -75,7 +76,12 @@ export default function Admin() {
       {tab === "resumen" && <Overview run={run} onOpen={setTab} />}
       {tab === "ia" && <RecommendationPanel />}
       {tab === "inventario" && <Inventory />}
-      {tab === "caja" && <FloorPanel run={run} />}
+      {tab === "caja" && (
+        <>
+          <OpenOrders />
+          <FloorPanel run={run} />
+        </>
+      )}
     </div>
   );
 }

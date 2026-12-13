@@ -29,7 +29,8 @@ export class FileStore implements Store {
     }
     try {
       const saved = JSON.parse(text) as AppState;
-      if (saved.schema === SCHEMA) return saved;
+      // Lists added later start empty, so an older saved file is still loaded.
+      if (saved.schema === SCHEMA) return { ...saved, stockLog: saved.stockLog ?? [] };
     } catch {
       // Unreadable file: handled below, keeping a copy.
     }

@@ -55,9 +55,9 @@ export function staffView<T extends AppState>(s: T, actor: Actor): T {
   const noTokens = { ...s, sessions: s.sessions.map((x) => ({ ...x, token: "" })) };
   if (actor.role === "admin") return noTokens;
 
-  const hidden = { ...noTokens, prices: {}, priceLog: [], menuPriceLog: [], recommendations: [], audit: [] };
+  const hidden = { ...noTokens, prices: {}, priceLog: [], stockLog: [], menuPriceLog: [], recommendations: [], audit: [] };
   if (actor.role === "kitchen") {
-    return { ...hidden, sessions: [], calls: [], bills: [], orders: s.orders.filter((o) => o.status === "confirmed") };
+    return { ...hidden, sessions: [], calls: [], bills: [], orders: s.orders.filter((o) => o.status === "confirmed" || o.cancelled_at) };
   }
 
   const tables = new Set(Object.entries(s.assignments).flatMap(([t, w]) => (w === actor.id ? [Number(t)] : [])));

@@ -5,3 +5,4 @@ export * from "./tables";
 export * from "./orders";
 export * from "./billing";
 export * from "./admin";
+export * from "./stock";

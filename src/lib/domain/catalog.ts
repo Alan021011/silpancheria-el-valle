@@ -30,6 +30,7 @@ export const priceHistoryData = priceHistory as PriceRecord[];
 export const salesHistoryData = sales as SaleRecord[];
 export const wasteData = waste as WasteRecord[];
 export const officialTestCase = testCase;
+export const supplyUnits = Object.fromEntries(catalog.supplies.map((s) => [s.id, s.unit]));
 
 /** Orders from the brief that are part of the live test case, not history. */
 export const TEST_CASE_ORDER_IDS = new Set(testCase.orders.map((o) => o.order_id));

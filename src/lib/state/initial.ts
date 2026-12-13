@@ -11,6 +11,7 @@ export function createInitialState(): AppState {
     stock: initialStock(),
     menuPrices: Object.fromEntries(catalog.products.map((p) => [p.id, p.price_bs])),
     priceLog: [],
+    stockLog: [],
     menuPriceLog: [],
     orders: [],
     nextOrderNumber: 101, // the brief's history ends at PED-100

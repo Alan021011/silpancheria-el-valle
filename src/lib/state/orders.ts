@@ -231,13 +231,22 @@ function patchTicket(s: AppState, orderId: string, area: Area, patch: (t: Ticket
 
 /** Moves a ticket one step forward (Pendiente -> En preparación -> Listo). */
 export function advanceTicket(s: AppState, orderId: string, area: Area, now: string): AppState {
+  if (findOrder(s, orderId).status !== "confirmed") throw new DomainError("El pedido fue anulado");
   const i = STATUS_FLOW.indexOf(findTicket(s, orderId, area).status);
   if (i === STATUS_FLOW.length - 1) throw new DomainError("La comanda ya está lista");
   return patchTicket(s, orderId, area, (t) => ({ ...t, status: STATUS_FLOW[i + 1], updated_at: now }));
 }
 
+/** Kitchen or bar: "seen", so the voided notice leaves their board. */
+export function acknowledgeCancel(s: AppState, orderId: string, area: Area): AppState {
+  findTicket(s, orderId, area);
+  if (!findOrder(s, orderId).cancelled_at) throw new DomainError("El pedido no está anulado");
+  return patchTicket(s, orderId, area, (t) => ({ ...t, cancel_seen: true }));
+}
+
 /** Waiter side: ready -> on the way -> delivered. */
 export function deliverTicket(s: AppState, orderId: string, area: Area, now: string): AppState {
+  if (findOrder(s, orderId).status !== "confirmed") throw new DomainError("El pedido fue anulado");
   const ticket = findTicket(s, orderId, area);
   if (ticket.status !== "Listo") throw new DomainError("La comanda todavía no está lista");
   if (ticket.delivery === "entregado") throw new DomainError("La comanda ya fue entregada");

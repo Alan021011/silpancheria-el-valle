@@ -4,9 +4,9 @@
 import { useState } from "react";
 import { useApp } from "@/components/app-context";
 import { bs, Card, fmtQty } from "@/components/shell";
-import { catalog, initialPrices, officialTestCase, wasteData } from "@/lib/domain/catalog";
+import { catalog, initialPrices, officialTestCase, supplyUnits, wasteData } from "@/lib/domain/catalog";
 import { marginPct, productCost, stockAlerts } from "@/lib/domain/engine";
-import { priceImpact, wasteReport } from "@/lib/domain/insights";
+import { priceImpact, wasteLog, wasteReport } from "@/lib/domain/insights";
 import { adminText } from "./text";
 
 /** g and ml are priced per kg / L in the UI; the engine works per g / ml. */
@@ -28,7 +28,7 @@ export function Overview({ run, onOpen }: Props) {
   const confirmed = state.orders.filter((o) => o.status === "confirmed");
   const sales = confirmed.reduce((s, o) => s + o.total_bs, 0);
   const soldItems = confirmed.flatMap((o) => o.items);
-  const waste = wasteReport(wasteData, state.prices);
+  const waste = wasteReport(wasteLog(wasteData, state.stockLog, supplyUnits), state.prices);
   const impact = priceImpact(catalog, initialPrices(), state.prices, state.menuPrices, soldItems);
   const rec = state.recommendations[0];
 

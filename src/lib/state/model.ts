@@ -9,6 +9,9 @@ export const SCHEMA = 2;
 /** Longest note a diner or waiter can attach to an order. */
 export const MAX_NOTES = 140;
 
+/** Longest reason of a waste entry. */
+export const MAX_REASON = 140;
+
 /** Delivery is the waiter's part, after the kitchen or bar marks a ticket ready. */
 export type Delivery = "en_camino" | "entregado";
 
@@ -18,6 +21,8 @@ export interface Ticket {
   status: TicketStatus;
   delivery: Delivery | null;
   updated_at: string;
+  /** The area acknowledged that the order was voided. */
+  cancel_seen?: boolean;
 }
 
 /** Client orders start "pending"; stock is only deducted once "confirmed". */
@@ -44,6 +49,9 @@ export interface Order {
   verifying: boolean;
   edited_by_waiter: boolean;
   reject_reason?: RejectReason;
+  /** Set only when the owner voids an approved order (not when a diner cancels). */
+  cancelled_at?: string;
+  cancel_reason?: string;
   /** Empty until the order is confirmed. */
   consumed: Quantities;
   tickets: Ticket[];
@@ -136,6 +144,19 @@ export interface MenuPriceChange {
   recommendation_id: string;
 }
 
+/** A purchase received or a loss, typed in by the owner. Holds money, so admin only. */
+export interface StockMovement {
+  id: string;
+  kind: "compra" | "merma";
+  supply_id: string;
+  /** g, ml or unid, always positive. */
+  qty: number;
+  /** Paid (purchase) or lost at the price of that moment (waste). */
+  value_bs: number;
+  reason?: string;
+  at: string;
+}
+
 export interface AppState {
   schema: number;
   version: number;
@@ -143,6 +164,7 @@ export interface AppState {
   stock: Quantities;
   menuPrices: Quantities;
   priceLog: PriceChange[];
+  stockLog: StockMovement[];
   menuPriceLog: MenuPriceChange[];
   orders: Order[];
   nextOrderNumber: number;

@@ -1,6 +1,7 @@
 // Deterministic features the AI reasons over. The model never computes these.
-import { catalog, priceHistoryData, salesHistoryData, TEST_CASE_ORDER_IDS, wasteData } from "../domain/catalog";
+import { catalog, priceHistoryData, salesHistoryData, supplyUnits, TEST_CASE_ORDER_IDS, wasteData } from "../domain/catalog";
 import { isTakeaway, marginPct, productCost } from "../domain/engine";
+import { wasteLog } from "../domain/insights";
 import type { AppState } from "../state/state";
 import type { Facts } from "./types";
 
@@ -48,7 +49,8 @@ export function buildFacts(s: AppState, now: string): Facts {
   const forecastDishes = catalog.products.filter((p) => p.category === "Platos").reduce((s2, p) => s2 + forecast[p.id], 0);
 
   // Waste per day over the span covered by the waste log.
-  const wasteDays = new Set(wasteData.map((w) => w.date)).size || 1;
+  const losses = wasteLog(wasteData, s.stockLog, supplyUnits);
+  const wasteDays = new Set(losses.map((w) => w.date)).size || 1;
 
   const usedToday: Record<string, number> = {};
   for (const o of todays) for (const [id, q] of Object.entries(o.consumed)) usedToday[id] = (usedToday[id] ?? 0) + q;
@@ -60,7 +62,7 @@ export function buildFacts(s: AppState, now: string): Facts {
       if (line) need += line.qty * forecast[p.id];
     }
     if (sup.id === catalog.takeaway.supply_id) need += forecastDishes * takeawayShare * catalog.takeaway.qty_per_dish;
-    const wastePerDay = wasteData.filter((w) => w.supply_id === sup.id).reduce((t, w) => t + w.qty_lost, 0) / wasteDays;
+    const wastePerDay = losses.filter((w) => w.supply_id === sup.id).reduce((t, w) => t + w.qty_lost, 0) / wasteDays;
     need += wastePerDay;
     const history = priceHistoryData.filter((h) => h.supply_id === sup.id).sort((a, b) => a.date.localeCompare(b.date));
     const first = history[0]?.unit_price_bs ?? sup.unit_cost_bs;
