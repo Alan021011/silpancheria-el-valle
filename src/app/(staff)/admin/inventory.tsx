@@ -3,7 +3,7 @@
 import { useApp } from "@/components/app-context";
 import { bs, Card, fmtQty } from "@/components/shell";
 import { catalog, supplyUnits, wasteData } from "@/lib/domain/catalog";
-import { wasteLog, wasteReport } from "@/lib/domain/insights";
+import { localDay, wasteLog, wasteReport } from "@/lib/domain/insights";
 import { Movements } from "./movements";
 import { StockForm } from "./stock-form";
 import { adminText } from "./text";
@@ -16,7 +16,8 @@ export function Inventory() {
   if (!state) return null;
 
   const used: Record<string, number> = {};
-  for (const o of state.orders.filter((o) => o.status === "confirmed"))
+  const today = localDay(new Date().toISOString());
+  for (const o of state.orders.filter((o) => o.status === "confirmed" && localDay(o.created_at) === today))
     for (const [id, q] of Object.entries(o.consumed)) used[id] = (used[id] ?? 0) + q;
   const waste = wasteReport(wasteLog(wasteData, state.stockLog, supplyUnits), state.prices);
   // Below minimum first, so the problem is visible without scrolling.

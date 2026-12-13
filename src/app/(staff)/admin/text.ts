@@ -2,7 +2,7 @@
 import type { Lang } from "@/lib/i18n";
 
 const es = {
-  tabs: { resumen: "Resumen", ia: "Recomendación IA", inventario: "Inventario y mermas", caja: "Caja y mesas" },
+  tabs: { resumen: "Resumen", ia: "Recomendación IA", inventario: "Inventario y mermas", caja: "Caja y mesas", cierre: "Cierre y respaldo" },
   tabsLabel: "Secciones del administrador",
   demo: "Caso de demostración",
   loadedHint: "Para volver a cargar el caso, reinicia los datos.",
@@ -55,7 +55,7 @@ const es = {
 };
 
 const en: typeof es = {
-  tabs: { resumen: "Overview", ia: "AI recommendation", inventario: "Inventory and waste", caja: "Cash and tables" },
+  tabs: { resumen: "Overview", ia: "AI recommendation", inventario: "Inventory and waste", caja: "Cash and tables", cierre: "Day close and backup" },
   tabsLabel: "Admin sections",
   demo: "Demo case",
   loadedHint: "Reset the data to load the case again.",

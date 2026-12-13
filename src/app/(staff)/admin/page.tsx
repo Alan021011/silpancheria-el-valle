@@ -7,12 +7,13 @@ import { FloorPanel } from "@/components/floor-panel";
 import { RecommendationPanel } from "@/components/recommendation-panel";
 import { catalog } from "@/lib/domain/catalog";
 import { stockAlerts } from "@/lib/domain/engine";
+import { DayClose } from "./day-close";
 import { Inventory } from "./inventory";
 import { OpenOrders } from "./open-orders";
 import { Overview } from "./overview";
 import { adminText } from "./text";
 
-const TABS = ["resumen", "ia", "inventario", "caja"] as const;
+const TABS = ["resumen", "ia", "inventario", "caja", "cierre"] as const;
 type Tab = (typeof TABS)[number];
 
 const subscribe = (onChange: () => void) => {
@@ -53,7 +54,7 @@ export default function Admin() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold text-amber-950">📊 {t.admin}</h1>
-      <nav className="flex gap-1 overflow-x-auto border-b border-amber-900/20" aria-label={x.tabsLabel}>
+      <nav className="flex gap-1 overflow-x-auto border-b border-amber-900/20 print:hidden" aria-label={x.tabsLabel}>
         {TABS.map((k) => (
           <button
             key={k}
@@ -76,6 +77,7 @@ export default function Admin() {
       {tab === "resumen" && <Overview run={run} onOpen={setTab} />}
       {tab === "ia" && <RecommendationPanel />}
       {tab === "inventario" && <Inventory />}
+      {tab === "cierre" && <DayClose />}
       {tab === "caja" && (
         <>
           <OpenOrders />

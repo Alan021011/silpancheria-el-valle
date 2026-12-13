@@ -6,7 +6,7 @@ import { useApp } from "@/components/app-context";
 import { bs, Card, fmtQty } from "@/components/shell";
 import { catalog, initialPrices, officialTestCase, supplyUnits, wasteData } from "@/lib/domain/catalog";
 import { marginPct, productCost, stockAlerts } from "@/lib/domain/engine";
-import { priceImpact, wasteLog, wasteReport } from "@/lib/domain/insights";
+import { localDay, priceImpact, wasteLog, wasteReport } from "@/lib/domain/insights";
 import { adminText } from "./text";
 
 /** g and ml are priced per kg / L in the UI; the engine works per g / ml. */
@@ -26,7 +26,9 @@ export function Overview({ run, onOpen }: Props) {
 
   const alerts = stockAlerts(catalog, state.stock);
   const confirmed = state.orders.filter((o) => o.status === "confirmed");
-  const sales = confirmed.reduce((s, o) => s + o.total_bs, 0);
+  const today = localDay(new Date().toISOString());
+  const todays = confirmed.filter((o) => localDay(o.created_at) === today);
+  const sales = todays.reduce((s, o) => s + o.total_bs, 0);
   const soldItems = confirmed.flatMap((o) => o.items);
   const waste = wasteReport(wasteLog(wasteData, state.stockLog, supplyUnits), state.prices);
   const impact = priceImpact(catalog, initialPrices(), state.prices, state.menuPrices, soldItems);
@@ -43,7 +45,7 @@ export function Overview({ run, onOpen }: Props) {
         </Card>
         <Card>
           <div className="text-sm text-stone-600">{t.orders}</div>
-          <div className="num text-3xl font-bold">{confirmed.length}</div>
+          <div className="num text-3xl font-bold">{todays.length}</div>
         </Card>
         <button type="button" onClick={() => onOpen("inventario")} className="text-left">
           <Card className={`h-full ${alerts.length ? "border-red-300 bg-red-50" : ""}`}>

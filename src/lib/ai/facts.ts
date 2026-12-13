@@ -1,11 +1,10 @@
 // Deterministic features the AI reasons over. The model never computes these.
 import { catalog, priceHistoryData, salesHistoryData, supplyUnits, TEST_CASE_ORDER_IDS, wasteData } from "../domain/catalog";
 import { isTakeaway, marginPct, productCost } from "../domain/engine";
-import { wasteLog } from "../domain/insights";
+import { localDay, wasteLog } from "../domain/insights";
 import type { AppState } from "../state/state";
 import type { Facts } from "./types";
 
-const day = (iso: string) => iso.slice(0, 10);
 
 /**
  * Demand baseline: simple mean of units sold per observed service day
@@ -32,12 +31,12 @@ export function buildFacts(s: AppState, now: string): Facts {
     add(r.datetime.slice(0, 10), r.product_id, r.qty);
     countMode(r.product_id, r.qty, r.mode);
   }
-  const today = day(now);
+  const today = localDay(now);
   const confirmed = s.orders.filter((o) => o.status === "confirmed");
   // Saved orders may span several days, so each counts on the day it was made.
-  const todays = confirmed.filter((o) => day(o.created_at) === today);
+  const todays = confirmed.filter((o) => localDay(o.created_at) === today);
   for (const o of confirmed) for (const it of o.items) {
-    add(day(o.created_at), it.product_id, it.qty);
+    add(localDay(o.created_at), it.product_id, it.qty);
     countMode(it.product_id, it.qty, o.mode);
   }
   const days = [...units.keys()].sort();

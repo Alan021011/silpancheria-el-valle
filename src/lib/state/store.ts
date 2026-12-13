@@ -1,8 +1,9 @@
 // Persistence boundary. The file store keeps orders, accounts and history on the
 // laptop across restarts, with no external accounts or internet. A database
 // store can implement the same interface.
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { constants, copyFile, mkdir, readdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { localDay } from "../domain/insights";
 import { createInitialState } from "./initial";
 import { SCHEMA, type AppState } from "./model";
 
@@ -11,7 +12,12 @@ export interface Store {
   /** Applies a pure transition and persists the result. Calls are serialized. */
   update(fn: (s: AppState) => AppState): Promise<AppState>;
   reset(): Promise<AppState>;
+  /** Replaces all the data with a backup. */
+  restore(next: AppState): Promise<AppState>;
 }
+
+/** Automatic copies kept in the "backups" folder: one per day, and one before each replacement. */
+const KEEP = { "dia-": 30, "antes-": 10 };
 
 export class FileStore implements Store {
   private state: Promise<AppState> | null = null;
@@ -38,8 +44,24 @@ export class FileStore implements Store {
     return createInitialState();
   }
 
+  /** Copies the saved file, if any, without replacing a copy already made. A failure never blocks saving. */
+  private async keepCopy(prefix: keyof typeof KEEP, name: string) {
+    const dir = path.join(path.dirname(this.file), "backups");
+    try {
+      await mkdir(dir, { recursive: true });
+      await copyFile(this.file, path.join(dir, `${prefix}${name}.json`), constants.COPYFILE_EXCL);
+      const old = (await readdir(dir)).filter((f) => f.startsWith(prefix)).sort().slice(0, -KEEP[prefix]);
+      await Promise.all(old.map((f) => unlink(path.join(dir, f))));
+    } catch (e) {
+      const code = (e as NodeJS.ErrnoException).code;
+      if (code !== "ENOENT" && code !== "EEXIST") console.warn("Could not keep a backup copy", e);
+    }
+  }
+
   private async save(s: AppState) {
     await mkdir(path.dirname(this.file), { recursive: true });
+    // What the day started with: taken before its first change.
+    await this.keepCopy("dia-", localDay(new Date().toISOString()));
     const data = JSON.stringify(s);
     const tmp = `${this.file}.tmp`;
     await writeFile(tmp, data, "utf8");
@@ -55,9 +77,10 @@ export class FileStore implements Store {
     return (this.state ??= this.load());
   }
 
-  update(fn: (s: AppState) => AppState): Promise<AppState> {
+  update(fn: (s: AppState) => AppState, replacing?: "reiniciar" | "restaurar"): Promise<AppState> {
     const run = this.queue.then(async () => {
       const next = fn(await this.read());
+      if (replacing) await this.keepCopy("antes-", `${new Date().toISOString().replace(/[:.]/g, "-")}-${replacing}`);
       await this.save(next);
       this.state = Promise.resolve(next);
       return next;
@@ -68,7 +91,11 @@ export class FileStore implements Store {
 
   reset() {
     // Keep the version increasing so polling clients notice the reset.
-    return this.update((s) => ({ ...createInitialState(), version: s.version + 1 }));
+    return this.update((s) => ({ ...createInitialState(), version: s.version + 1 }), "reiniciar");
+  }
+
+  restore(next: AppState) {
+    return this.update((s) => ({ ...next, version: Math.max(s.version, next.version) + 1 }), "restaurar");
   }
 }
 
