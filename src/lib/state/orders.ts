@@ -1,7 +1,6 @@
 // Order lifecycle: client or waiter orders, verification, approval and tickets.
 import { catalog } from "../domain/catalog";
 import { deductOrder, isTakeaway, routeOrder, salePrice, type Shortage } from "../domain/engine";
-import { TABLE_NUMBERS } from "../domain/staff";
 import { SODA_ID } from "../domain/menu";
 import { SODA_FLAVORS, TAKEAWAY, type Area, type OrderItem, type OrderMode, type Quantities, type TicketStatus } from "../domain/types";
 import { DomainError, MAX_NOTES, REJECT_REASONS, type AppState, type Delivery, type Order, type RejectReason, type Ticket } from "./model";
@@ -11,10 +10,10 @@ const STATUS_FLOW: TicketStatus[] = ["Pendiente", "En preparación", "Listo"];
 export { MAX_NOTES };
 
 /** Returns the table number of a dine-in mode, or null for takeaway. */
-export function tableOfMode(mode: OrderMode): number | null {
+export function tableOfMode(mode: OrderMode, tables: number): number | null {
   if (isTakeaway(mode)) return null;
   const n = Number(/^Mesa (\d+)$/.exec(mode.trim())?.[1]);
-  if (!TABLE_NUMBERS.includes(n)) throw new DomainError("Mesa inválida");
+  if (!Number.isInteger(n) || n < 1 || n > tables) throw new DomainError("Mesa inválida");
   return n;
 }
 
@@ -124,7 +123,7 @@ export function placeOrder(
   opts: WaiterOrderOptions = {},
 ): { state: AppState; order: Order } {
   items = checkItems(items);
-  const table = tableOfMode(mode);
+  const table = tableOfMode(mode, s.settings.tables);
   const cleanMode = table === null ? TAKEAWAY : `Mesa ${table}`;
   const r = deductOrThrow(s.stock, items, cleanMode);
 

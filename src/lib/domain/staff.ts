@@ -11,7 +11,9 @@ export const demoWaiters: Waiter[] = [
   { id: "marco", name: "Marco (demo)" },
 ];
 
-export const TABLE_NUMBERS = [1, 2, 3, 4, 5, 6];
+export const DEFAULT_TABLES = 6;
+export const MAX_TABLES = 30;
+export const tableNumbers = (count: number) => Array.from({ length: count }, (_, i) => i + 1);
 
 /** Starting assignment for the demo; the admin can change it. */
 export const defaultAssignments: Record<number, string> = {
@@ -23,4 +25,8 @@ export const defaultAssignments: Record<number, string> = {
   6: "marco",
 };
 
-export const waiterName = (id: string | null | undefined) => demoWaiters.find((w) => w.id === id)?.name ?? "—";
+/** Names typed by the owner replace the demo ones. */
+export const waiterName = (id: string | null | undefined, names: Record<string, string> = {}) =>
+  (id && names[id]) || (demoWaiters.find((w) => w.id === id)?.name ?? "—");
+
+export const staffWaiters = (names: Record<string, string> = {}): Waiter[] => demoWaiters.map((w) => ({ id: w.id, name: waiterName(w.id, names) }));

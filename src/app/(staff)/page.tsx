@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useApp } from "@/components/app-context";
 
 export default function Home() {
-  const { t } = useApp();
+  const { t, state } = useApp();
   const roles = [
     { href: "/mesero", icon: "🧾", title: t.waiter, desc: t.waiterDesc },
     { href: "/cocina", icon: "🍳", title: t.kitchen, desc: t.kitchenDesc },
@@ -12,7 +12,7 @@ export default function Home() {
   ];
   return (
     <div className="mx-auto max-w-3xl py-8">
-      <h1 className="text-3xl font-bold text-amber-950">{t.appName}</h1>
+      <h1 className="text-3xl font-bold text-amber-950">{state?.settings.restaurant}</h1>
       <p className="mt-2 text-stone-600">{t.tagline}</p>
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         {roles.map((r) => (

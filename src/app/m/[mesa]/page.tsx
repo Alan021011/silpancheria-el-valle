@@ -2,11 +2,11 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ClientTable } from "@/components/client/client-table";
-import { TABLE_NUMBERS } from "@/lib/domain/staff";
+import { MAX_TABLES } from "@/lib/domain/staff";
 
 async function Table({ params }: { params: Promise<{ mesa: string }> }) {
   const table = Number((await params).mesa);
-  if (!TABLE_NUMBERS.includes(table)) notFound();
+  if (!Number.isInteger(table) || table < 1 || table > MAX_TABLES) notFound();
   return <ClientTable table={table} />;
 }
 

@@ -5,7 +5,7 @@ import { GeistSans } from "geist/font/sans";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Silpanchería El Valle · Gestión inteligente",
+  title: "Gestión de restaurante · pedidos, cocina y costos",
   description: "Menú digital, comandas, inventario y costos en tiempo real con recomendaciones de IA revisadas por el administrador.",
 };
 

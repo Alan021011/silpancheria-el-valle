@@ -1,5 +1,5 @@
 // Table assignment, visits, client access and calls to the waiter.
-import { demoWaiters, TABLE_NUMBERS, waiterName } from "../domain/staff";
+import { demoWaiters, waiterName } from "../domain/staff";
 import { DomainError, PAY_METHODS, type AppState, type CallReason, type PayMethod, type TableSession, type WaiterCall } from "./model";
 
 export const MAX_CODE_ATTEMPTS = 8;
@@ -12,8 +12,8 @@ export interface VisitSecrets {
 
 export const openVisit = (s: AppState, table: number) => s.sessions.find((x) => x.table === table && x.status === "open");
 
-function checkTable(table: number) {
-  if (!TABLE_NUMBERS.includes(table)) throw new DomainError("Mesa inválida");
+function checkTable(s: AppState, table: number) {
+  if (!Number.isInteger(table) || table < 1 || table > s.settings.tables) throw new DomainError("Mesa inválida");
 }
 
 function checkSecrets({ code, token }: VisitSecrets) {
@@ -38,7 +38,7 @@ export function requireSession(s: AppState, token: string): TableSession {
 
 /** Admin assigns a waiter. An open visit moves with the table, account included. */
 export function assignTable(s: AppState, table: number, waiterId: string | null): AppState {
-  checkTable(table);
+  checkTable(s, table);
   if (waiterId !== null && !demoWaiters.some((w) => w.id === waiterId)) throw new DomainError("Mesero desconocido");
   const visit = openVisit(s, table);
   if (visit && waiterId === null) throw new DomainError("No puedes dejar sin mesero una mesa abierta");
@@ -47,14 +47,14 @@ export function assignTable(s: AppState, table: number, waiterId: string | null)
     version: s.version + 1,
     assignments: { ...s.assignments, [table]: waiterId },
     sessions: visit
-      ? s.sessions.map((x) => (x.id === visit.id ? { ...x, waiter_id: waiterId!, waiter: waiterName(waiterId) } : x))
+      ? s.sessions.map((x) => (x.id === visit.id ? { ...x, waiter_id: waiterId!, waiter: waiterName(waiterId, s.settings.waiter_names) } : x))
       : s.sessions,
     orders: visit ? s.orders.map((o) => (o.session_id === visit.id ? { ...o, waiter_id: waiterId } : o)) : s.orders,
   };
 }
 
 export function openTable(s: AppState, input: VisitSecrets & { table: number }, now: string): AppState {
-  checkTable(input.table);
+  checkTable(s, input.table);
   checkSecrets(input);
   if (openVisit(s, input.table)) throw new DomainError("La mesa ya está abierta");
   const waiterId = s.assignments[input.table];
@@ -63,7 +63,7 @@ export function openTable(s: AppState, input: VisitSecrets & { table: number }, 
     id: `SES-${s.sessions.length + 1}`,
     table: input.table,
     waiter_id: waiterId,
-    waiter: waiterName(waiterId),
+    waiter: waiterName(waiterId, s.settings.waiter_names),
     code: input.code,
     token: input.token,
     status: "open",

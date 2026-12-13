@@ -13,7 +13,7 @@ export async function POST(req: Request) {
     let order: Order | undefined;
     await staffUpdate(req, (s, actor, now) => {
       requireRole(actor, "admin", "waiter");
-      const table = tableOfMode(String(mode ?? ""));
+      const table = tableOfMode(String(mode ?? ""), s.settings.tables);
       if (table !== null) requireTable(s, actor, table);
       const r = placeOrder(s, items ?? [], String(mode), now, {
         notes,

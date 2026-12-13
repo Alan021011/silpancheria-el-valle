@@ -6,6 +6,7 @@ import path from "node:path";
 import { localDay } from "../domain/insights";
 import { createInitialState } from "./initial";
 import { SCHEMA, type AppState } from "./model";
+import { defaultSettings } from "./settings";
 
 export interface Store {
   read(): Promise<AppState>;
@@ -36,7 +37,7 @@ export class FileStore implements Store {
     try {
       const saved = JSON.parse(text) as AppState;
       // Lists added later start empty, so an older saved file is still loaded.
-      if (saved.schema === SCHEMA) return { ...saved, stockLog: saved.stockLog ?? [] };
+      if (saved.schema === SCHEMA) return { ...saved, stockLog: saved.stockLog ?? [], settings: { ...defaultSettings(), ...saved.settings } };
     } catch {
       // Unreadable file: handled below, keeping a copy.
     }
@@ -90,8 +91,8 @@ export class FileStore implements Store {
   }
 
   reset() {
-    // Keep the version increasing so polling clients notice the reset.
-    return this.update((s) => ({ ...createInitialState(), version: s.version + 1 }), "reiniciar");
+    // The restaurant's configuration stays. Keep the version increasing so polling clients notice the reset.
+    return this.update((s) => ({ ...createInitialState(s.settings), assignments: s.assignments, version: s.version + 1 }), "reiniciar");
   }
 
   restore(next: AppState) {
@@ -102,7 +103,9 @@ export class FileStore implements Store {
 // Survives Next.js hot reloads in development.
 const g = globalThis as unknown as { __silpancheriaStore?: Store };
 
+export const dataFile = () => process.env.DATA_FILE || path.join(process.cwd(), ".data", "state.json");
+
 export function getStore(): Store {
-  const file = process.env.DATA_FILE || path.join(process.cwd(), ".data", "state.json");
+  const file = dataFile();
   return (g.__silpancheriaStore ??= new FileStore(file));
 }

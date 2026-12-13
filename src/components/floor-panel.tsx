@@ -3,7 +3,7 @@
 // actions. Money is in the day close tab.
 import { useApp } from "./app-context";
 import { Card } from "./shell";
-import { demoWaiters, TABLE_NUMBERS, waiterName } from "@/lib/domain/staff";
+import { staffWaiters, tableNumbers, waiterName } from "@/lib/domain/staff";
 
 const TEXT = {
   es: {
@@ -13,7 +13,7 @@ const TEXT = {
     none: "Sin mesero",
     log: "Registro de acciones",
     nothing: "Sin movimientos",
-    synthetic: "Meseros y mesas son datos de prueba ficticios.",
+    edit: "Los nombres y el número de mesas se cambian en Configuración.",
   },
   en: {
     floor: "Tables and waiters",
@@ -22,7 +22,7 @@ const TEXT = {
     none: "No waiter",
     log: "Action log",
     nothing: "No activity",
-    synthetic: "Waiters and tables are fictitious demo data.",
+    edit: "Change names and the number of tables under Settings.",
   },
 };
 
@@ -37,7 +37,7 @@ export function FloorPanel({ run }: { run: (fn: () => Promise<unknown>) => void 
       <Card title={`🪑 ${x.floor}`}>
         <table className="w-full text-sm">
           <tbody>
-            {TABLE_NUMBERS.map((table) => (
+            {tableNumbers(state.settings.tables).map((table) => (
               <tr key={table} className="border-t first:border-0">
                 <td className="py-2 font-semibold">
                   {x.table} {table}
@@ -50,7 +50,7 @@ export function FloorPanel({ run }: { run: (fn: () => Promise<unknown>) => void 
                     aria-label={`${x.table} ${table}`}
                   >
                     <option value="">{x.none}</option>
-                    {demoWaiters.map((w) => (
+                    {staffWaiters(state.settings.waiter_names).map((w) => (
                       <option key={w.id} value={w.id}>
                         {w.name}
                       </option>
@@ -67,7 +67,7 @@ export function FloorPanel({ run }: { run: (fn: () => Promise<unknown>) => void 
           </tbody>
         </table>
         <p className="mt-2 text-xs text-stone-500">
-          {x.card}. {x.synthetic}
+          {x.card}. {x.edit}
         </p>
       </Card>
 
@@ -76,7 +76,7 @@ export function FloorPanel({ run }: { run: (fn: () => Promise<unknown>) => void 
         <ul className="max-h-56 overflow-y-auto text-xs text-stone-600">
           {[...state.audit].reverse().slice(0, 30).map((a, i) => (
             <li key={`${a.at}-${i}`} className="border-t py-1 first:border-0">
-              {new Date(a.at).toLocaleTimeString("es-BO")} · <b>{a.actor === "admin" || a.actor === "kitchen" ? a.actor : waiterName(a.actor)}</b> · {a.action} · {a.target}
+              {new Date(a.at).toLocaleTimeString("es-BO")} · <b>{a.actor === "admin" || a.actor === "kitchen" ? a.actor : waiterName(a.actor, state.settings.waiter_names)}</b> · {a.action} · {a.target}
             </li>
           ))}
         </ul>

@@ -161,6 +161,17 @@ export interface StockMovement {
   voided_at?: string;
 }
 
+/** What the owner adapts to their restaurant. Nothing here holds costs. */
+export interface Settings {
+  restaurant: string;
+  tables: number;
+  waiter_names: Record<string, string>;
+  /** Sale prices typed by the owner; they survive a data reset. */
+  menu_prices: Quantities;
+  /** Own dish photos: key -> upload time. */
+  photos: Record<string, number>;
+}
+
 export interface AppState {
   schema: number;
   version: number;
@@ -180,6 +191,7 @@ export interface AppState {
   nextCallNumber: number;
   bills: Bill[];
   audit: AuditEntry[];
+  settings: Settings;
 }
 
 /** What /api/state returns: the state plus units still possible per product. */

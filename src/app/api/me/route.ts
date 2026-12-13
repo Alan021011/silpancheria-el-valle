@@ -1,10 +1,18 @@
 import { connection } from "next/server";
 import { ok } from "@/lib/api/respond";
 import { isProtected, resolveActor } from "@/lib/auth/session";
+import { staffWaiters } from "@/lib/domain/staff";
+import { getStore } from "@/lib/state/store";
 
-/** Tells a screen who is signed in and whether PINs are in force. */
+/** Public: who is signed in, whether PINs are in force, and the names the sign-in screens show. */
 export async function GET(req: Request) {
   await connection();
   const locked = isProtected();
-  return ok({ protected: locked, actor: locked ? await resolveActor(req) : null });
+  const { settings } = await getStore().read();
+  return ok({
+    protected: locked,
+    actor: locked ? await resolveActor(req) : null,
+    restaurant: settings.restaurant,
+    waiters: staffWaiters(settings.waiter_names),
+  });
 }

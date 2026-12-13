@@ -36,6 +36,8 @@ export type ClientReceipt = Pick<Bill, "id" | "lines" | "total_bs" | "paid_at"> 
 };
 
 export interface ClientView {
+  restaurant: string;
+  photos: Record<string, number>;
   table: number;
   waiter: string;
   menu: ClientProduct[];
@@ -51,6 +53,8 @@ export interface ClientView {
 function paidView(s: AppState, session: TableSession): ClientView {
   const bill = s.bills.find((b) => b.id === session.bill_id)!;
   return {
+    restaurant: s.settings.restaurant,
+    photos: {},
     table: session.table,
     waiter: session.waiter,
     menu: [],
@@ -75,6 +79,8 @@ export function clientView(s: AppState, token: string): ClientView {
   const call = s.calls.find((c) => c.session_id === session.id && c.status !== "done");
   const lines = billLines(orders.filter((o) => o.status === "confirmed"));
   return {
+    restaurant: s.settings.restaurant,
+    photos: s.settings.photos,
     table: session.table,
     waiter: session.waiter,
     menu: catalog.products.map((p) => ({

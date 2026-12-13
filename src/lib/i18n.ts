@@ -3,7 +3,6 @@
 export type Lang = "es" | "en";
 
 const es = {
-  appName: "Silpanchería El Valle",
   tagline: "Del pedido al costo real, en tiempo real",
   waiter: "Mesero / Caja",
   waiterDesc: "Toma pedidos en mesa o para llevar",
@@ -83,7 +82,6 @@ const es = {
 type Dict = { [K in keyof typeof es]: (typeof es)[K] extends string ? string : { [k: string]: string } };
 
 const en: Dict = {
-  appName: "Silpanchería El Valle",
   tagline: "From order to real cost, in real time",
   waiter: "Waiter / Cashier",
   waiterDesc: "Take dine-in or takeaway orders",

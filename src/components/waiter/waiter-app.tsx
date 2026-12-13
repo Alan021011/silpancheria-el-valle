@@ -4,7 +4,7 @@ import { BellRing, LogOut, ReceiptText, Table2, Volume2, VolumeX } from "lucide-
 import { useCallback, useMemo, useState } from "react";
 import { useApp } from "@/components/app-context";
 import { staffView, waiterActor } from "@/lib/auth/actor";
-import { demoWaiters, waiterName } from "@/lib/domain/staff";
+import { staffWaiters, waiterName } from "@/lib/domain/staff";
 import { waiterDict } from "@/lib/i18n-waiter";
 import type { BillTarget } from "@/lib/state/billing";
 import { alertKeys } from "@/lib/state/waiter-alerts";
@@ -63,7 +63,7 @@ export function WaiterApp() {
           {langButton}
         </div>
         {!identity.protected && <p className="rounded-xl bg-wt-peach-soft p-3 text-sm">{w.demoMode}</p>}
-        {demoWaiters.map((p) => (
+        {staffWaiters(state?.settings.waiter_names).map((p) => (
           <Button key={p.id} className="h-14 w-full text-base" onClick={() => pick(p.id)}>
             {p.name}
           </Button>
@@ -98,7 +98,7 @@ export function WaiterApp() {
         {!charging && (
           <header className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-wt-bg/95 px-4 py-3 shadow-sm backdrop-blur">
             <div>
-              <div className="text-lg font-bold leading-tight">{waiterName(waiterId)}</div>
+              <div className="text-lg font-bold leading-tight">{waiterName(waiterId, view.settings.waiter_names)}</div>
               <div className="text-xs font-semibold text-wt-muted">
                 {tables.length ? `${w.tables} ${tables.join(", ")}` : w.noTables}
                 {!online && <span className="ml-2 text-wt-red">● offline</span>}

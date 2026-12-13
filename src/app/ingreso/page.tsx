@@ -2,6 +2,7 @@
 // Staff sign-in with one PIN per person, only used when PINs are configured.
 import { useState } from "react";
 import { demoWaiters } from "@/lib/domain/staff";
+import { usePublicInfo } from "@/lib/use-public-info";
 
 const HOME = { admin: "/admin", kitchen: "/cocina", waiter: "/mesero" } as const;
 
@@ -9,6 +10,7 @@ export default function StaffLogin() {
   const [identity, setIdentity] = useState(demoWaiters[0].id);
   const [pin, setPin] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const info = usePublicInfo();
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -27,11 +29,11 @@ export default function StaffLogin() {
 
   return (
     <form onSubmit={submit} className="mx-auto max-w-sm space-y-4 p-8">
-      <h1 className="text-2xl font-bold text-amber-950">Silpanchería El Valle</h1>
+      <h1 className="text-2xl font-bold text-amber-950">{info?.restaurant}</h1>
       <label className="block text-sm">
         ¿Quién eres? / Who are you?
         <select value={identity} onChange={(e) => setIdentity(e.target.value)} className="mt-2 w-full rounded-xl border bg-white px-4 py-3">
-          {demoWaiters.map((w) => (
+          {(info?.waiters ?? demoWaiters).map((w) => (
             <option key={w.id} value={w.id}>
               {w.name}
             </option>

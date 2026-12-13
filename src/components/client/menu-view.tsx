@@ -16,6 +16,7 @@ export type MenuMode = "carousel" | "list";
 
 interface Props {
   menu: ClientProduct[];
+  photos: Record<string, number>;
   cart: Quantities;
   setCart: (fn: (c: Quantities) => Quantities) => void;
   lang: Lang;
@@ -25,14 +26,14 @@ interface Props {
   onIndex: (index: number) => void;
 }
 
-export function MenuView({ menu, cart, setCart, lang, mode, onMode, index, onIndex }: Props) {
+export function MenuView({ menu, photos, cart, setCart, lang, mode, onMode, index, onIndex }: Props) {
   const t = clientDict[lang];
   const [flavor, setFlavor] = useState<SodaFlavor>("cocacola");
   const byId = (id: string) => menu.find((p) => p.id === id)!;
   const categoryName = (c: Category) => (c === "Platos" ? t.dishes : t.drinks);
 
   const dishes: CarouselDish[] = menu.map((p) => {
-    const m = productMedia(p.id, flavor);
+    const m = productMedia(p.id, flavor, photos);
     return {
       id: p.id,
       ...m.names[lang],
@@ -43,7 +44,7 @@ export function MenuView({ menu, cart, setCart, lang, mode, onMode, index, onInd
       fit: m.fit,
       accent: m.accent,
       count: qtyOf(cart, p.id),
-      caption: p.id === "PROD-04" ? t.juicePhoto : t.refPhoto,
+      caption: m.own ? "" : t.illustration,
     };
   });
 

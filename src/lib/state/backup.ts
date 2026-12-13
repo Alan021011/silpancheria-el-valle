@@ -2,6 +2,7 @@
 // not part of it; the phones' visit tokens are left out.
 import { createInitialState } from "./initial";
 import { DomainError, SCHEMA, type AppState } from "./model";
+import { defaultSettings } from "./settings";
 
 export const exportBackup = (s: AppState): AppState => ({ ...s, sessions: s.sessions.map((x) => ({ ...x, token: "" })) });
 
@@ -14,7 +15,7 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 /** Checks an uploaded file before it replaces the saved data. */
 export function parseBackup(input: unknown): AppState {
   if (!isObject(input) || input.schema !== SCHEMA) invalid();
-  const data = { stockLog: [], ...(input as Record<string, unknown>) } as Record<string, unknown>;
+  const data = { stockLog: [], settings: defaultSettings(), ...(input as Record<string, unknown>) } as Record<string, unknown>;
   const empty = createInitialState();
 
   for (const key of ["prices", "stock", "menuPrices"] as const) {
@@ -27,6 +28,9 @@ export function parseBackup(input: unknown): AppState {
   }
   for (const key of ["version", "nextOrderNumber", "nextCallNumber"] as const) if (!Number.isInteger(data[key])) invalid();
   if (!isObject(data.assignments)) invalid();
+  const settings = data.settings as Record<string, unknown>;
+  if (!isObject(settings) || typeof settings.restaurant !== "string" || !Number.isInteger(settings.tables)) invalid();
+  if (!["waiter_names", "menu_prices", "photos"].every((key) => isObject(settings[key]))) invalid();
   const orders = data.orders as Record<string, unknown>[];
   if (!orders.every((o) => typeof o.id === "string" && Array.isArray(o.items) && Array.isArray(o.tickets) && isObject(o.consumed))) invalid();
 

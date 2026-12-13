@@ -1,6 +1,6 @@
 // With PINs configured, each role reaches only its own screens and APIs. The
 // route handlers check the finer rules (which table, which action). Public:
-// the table pages (/m/*), the client API, sign-in and /api/me.
+// the table pages (/m/*) with their dish photos, the client API, sign-in and /api/me.
 import { NextResponse, type NextRequest } from "next/server";
 import type { Role } from "./lib/auth/actor";
 import { isProtected, readSession, SESSION_COOKIE } from "./lib/auth/session";
@@ -22,5 +22,5 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/mesero/:path*", "/cocina/:path*", "/barra/:path*", "/admin/:path*", "/api/((?!client/|staff-login|me$).*)"],
+  matcher: ["/mesero/:path*", "/cocina/:path*", "/barra/:path*", "/admin/:path*", "/api/((?!client/|photos/|staff-login|me$).*)"],
 };

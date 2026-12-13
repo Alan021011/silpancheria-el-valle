@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useApp } from "./app-context";
 
 export function Shell({ children }: { children: React.ReactNode }) {
-  const { t, lang, setLang, online } = useApp();
+  const { t, lang, setLang, online, state } = useApp();
   const path = usePathname();
   const links = [
     { href: "/mesero", label: t.waiter },
@@ -17,7 +17,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <header className="print:hidden sticky top-0 z-10 border-b border-amber-900/10 bg-amber-50/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
           <Link href="/" className="font-bold text-amber-950">
-            🍳 {t.appName}
+            🍳 {state?.settings.restaurant}
           </Link>
           <nav className="flex flex-wrap gap-1">
             {links.map((l) => (

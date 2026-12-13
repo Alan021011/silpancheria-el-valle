@@ -35,7 +35,7 @@ const TEXT = {
     voided: "Pedidos anulados",
     nothing: "Sin movimientos en esta fecha.",
     backup: "Respaldo de los datos",
-    backupHelp: "Se guarda una copia automática en la laptop antes del primer cambio de cada día, y antes de reiniciar o restaurar. Descarga una copia y guárdala en otro lugar, por si la laptop falla.",
+    backupHelp: "Se guarda una copia automática en la laptop antes del primer cambio de cada día, y antes de reiniciar o restaurar. Descarga una copia y guárdala en otro lugar, por si la laptop falla. Las fotos del menú no van en el archivo.",
     download: "Descargar respaldo",
     restore: "Restaurar desde un archivo",
     confirm: (name: string, orders: number, bills: number) => `"${name}" tiene ${orders} pedidos y ${bills} cobros. Reemplazará todos los datos actuales.`,
@@ -68,7 +68,7 @@ const TEXT = {
     voided: "Voided orders",
     nothing: "Nothing on this date.",
     backup: "Data backup",
-    backupHelp: "A copy is saved on the laptop before the first change of each day, and before resetting or restoring. Download one and keep it somewhere else, in case the laptop fails.",
+    backupHelp: "A copy is saved on the laptop before the first change of each day, and before resetting or restoring. Download one and keep it somewhere else, in case the laptop fails. Menu photos are not in the file.",
     download: "Download backup",
     restore: "Restore from a file",
     confirm: (name: string, orders: number, bills: number) => `"${name}" holds ${orders} orders and ${bills} payments. It will replace all current data.`,
@@ -100,6 +100,7 @@ export function DayClose() {
 
   return (
     <div className="space-y-4">
+      <h2 className="hidden text-xl font-bold print:block">{state.settings.restaurant}</h2>
       <div className="flex flex-wrap items-end gap-3">
         <label className="text-sm">
           <span className="block text-stone-600">{x.date}</span>
@@ -127,7 +128,7 @@ export function DayClose() {
           {waiters.length > 0 && (
             <>
               <h3 className="mt-3 text-sm font-semibold">{x.byWaiter}</h3>
-              <Rows rows={waiters.map(([id, total]) => [waiterName(id), bs(total)])} />
+              <Rows rows={waiters.map(([id, total]) => [waiterName(id, state.settings.waiter_names), bs(total)])} />
             </>
           )}
         </Card>

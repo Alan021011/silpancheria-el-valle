@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { clientDict } from "@/lib/i18n-client";
 import { useLang } from "@/lib/use-lang";
+import { usePublicInfo } from "@/lib/use-public-info";
 import { cartToItems, flavorSummary, itemsToCart, SODA_ID } from "@/lib/domain/menu";
 import { MAX_NOTES, PAY_METHODS, type PayMethod } from "@/lib/state/model";
 import { Account, Receipt } from "./account";
@@ -17,6 +18,7 @@ export function ClientTable({ table }: { table: number }) {
   const [lang, setLang] = useLang();
   const t = clientDict[lang];
   const visit = useVisit(table);
+  const info = usePublicInfo();
   const [tab, setTab] = useState<"menu" | "orders">("menu");
   const { cart: savedCart, setCart, notes, setNotes, clearCart } = useCart(table);
   const [menuMode, setMenuMode] = useState<MenuMode>("carousel");
@@ -40,7 +42,7 @@ export function ClientTable({ table }: { table: number }) {
       <div className="mx-auto min-h-screen max-w-md">
         <header className="flex items-center justify-between bg-amber-900 px-4 py-4 text-white">
           <div>
-            <div className="font-bold">Silpanchería El Valle</div>
+            <div className="font-bold">{info?.restaurant}</div>
             <div className="text-sm text-amber-100">
               {t.table} {table}
             </div>
@@ -106,6 +108,7 @@ export function ClientTable({ table }: { table: number }) {
       <header className="sticky top-0 z-10 bg-amber-900 text-white shadow">
         <div className="flex items-center justify-between px-4 pt-4">
           <div>
+            <div className="text-xs text-amber-100">{view.restaurant}</div>
             <div className="text-lg font-bold">
               {t.table} {view.table}
             </div>
@@ -170,7 +173,7 @@ export function ClientTable({ table }: { table: number }) {
       {tab === "menu" ? (
         <div className="space-y-4 pb-4">
           <MenuView
-            menu={view.menu}
+            menu={view.menu} photos={view.photos}
             cart={cart}
             setCart={setCart}
             lang={lang}
