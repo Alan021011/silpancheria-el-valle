@@ -6,6 +6,7 @@ import { productName as menuName, SUPPLY_NAMES } from "@/lib/domain/menu";
 import { dict, supplyNameEn, type Lang } from "@/lib/i18n";
 import type { StaffState } from "@/lib/state/model";
 import { useLang } from "@/lib/use-lang";
+import { syncClock } from "@/lib/clock";
 
 interface Ctx {
   state: StaffState | null;
@@ -40,6 +41,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const r = await fetch("/api/state", { cache: "no-store" });
       if (r.status === 401) return window.location.assign(`/ingreso?next=${window.location.pathname}`);
       if (!r.ok) throw new Error(String(r.status));
+      syncClock(r.headers.get("date"));
       const s = (await r.json()) as StaffState;
       setState((prev) => (prev && prev.version === s.version ? prev : s));
       setOnline(true);

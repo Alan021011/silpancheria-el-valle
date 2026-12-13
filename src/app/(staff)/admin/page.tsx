@@ -13,8 +13,9 @@ import { OpenOrders } from "./open-orders";
 import { Overview } from "./overview";
 import { SettingsForm } from "./settings-form";
 import { adminText } from "./text";
+import { Times } from "./times";
 
-const TABS = ["resumen", "ia", "inventario", "caja", "cierre", "config"] as const;
+const TABS = ["resumen", "ia", "inventario", "caja", "tiempos", "cierre", "config"] as const;
 type Tab = (typeof TABS)[number];
 
 const subscribe = (onChange: () => void) => {
@@ -78,6 +79,7 @@ export default function Admin() {
       {tab === "resumen" && <Overview run={run} onOpen={setTab} />}
       {tab === "ia" && <RecommendationPanel />}
       {tab === "inventario" && <Inventory />}
+      {tab === "tiempos" && <Times />}
       {tab === "cierre" && <DayClose />}
       {tab === "config" && <SettingsForm />}
       {tab === "caja" && (

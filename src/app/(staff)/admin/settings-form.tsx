@@ -25,10 +25,13 @@ const TEXT = {
     cost: "Insumos",
     price: "Precio (Bs)",
     margin: "Margen",
+    limits: "Tiempos máximos (minutos)",
+    limitsHelp: "Pasado este tiempo, la espera se marca como atrasada.",
+    limit: { cocina: "Cocina", barra: "Barra", mesero: "Mesero" },
     save: "Guardar cambios",
     saved: "Guardado.",
     photos: "Fotos del menú",
-    photosHelp: "Usen solo fotos propias. En el celular pueden tomarlas al momento. Sin foto se muestra un dibujo.",
+    photosHelp: "Usen solo fotos propias. En el celular pueden tomarlas al momento. Sin foto propia se muestra la foto referencial o, si no hay, un dibujo.",
     add: "Subir foto",
     change: "Cambiar",
     remove: "Quitar",
@@ -47,10 +50,13 @@ const TEXT = {
     cost: "Ingredients",
     price: "Price (Bs)",
     margin: "Margin",
+    limits: "Longest waits (minutes)",
+    limitsHelp: "Past this, a wait is marked as late.",
+    limit: { cocina: "Kitchen", barra: "Bar", mesero: "Waiter" },
     save: "Save changes",
     saved: "Saved.",
     photos: "Menu photos",
-    photosHelp: "Use only your own photos. On a phone you can take them on the spot. Without a photo a drawing is shown.",
+    photosHelp: "Use only your own photos. On a phone you can take them on the spot. Without your own photo the reference one is shown, or a drawing if there is none.",
     add: "Upload photo",
     change: "Change",
     remove: "Remove",
@@ -104,6 +110,7 @@ export function SettingsForm() {
       if (kind === "restaurant") changes.restaurant = value;
       if (kind === "tables") changes.tables = Number(value);
       if (kind === "waiter") (changes.waiter_names ??= {})[id] = value;
+      if (kind === "limit") changes.limits = { ...changes.limits, [id]: Number(value) };
       if (kind === "price") (changes.menu_prices ??= {})[id] = Number(value.replace(",", "."));
     }
     try {
@@ -158,6 +165,18 @@ export function SettingsForm() {
           </Card>
         </div>
 
+        <Card title={x.limits}>
+          <p className="mb-2 text-sm text-stone-600">{x.limitsHelp}</p>
+          <div className="grid grid-cols-3 gap-3">
+            {(["cocina", "barra", "mesero"] as const).map((k) => (
+              <label key={k} className="block text-sm">
+                {x.limit[k]}
+                <input {...field(`limit:${k}`, String(settings.limits[k]))} type="number" min={1} max={120} inputMode="numeric" className={input} />
+              </label>
+            ))}
+          </div>
+        </Card>
+
         <Card title={x.prices}>
           <div className="overflow-x-auto">
             <table className="num w-full text-sm">
@@ -210,7 +229,7 @@ export function SettingsForm() {
             return (
               <li key={key} className="rounded-xl border p-2">
                 {/* eslint-disable-next-line @next/next/no-img-element -- local files */}
-                <img src={m.photo} alt={name} className={`aspect-square w-full rounded-lg ${m.own ? "object-cover" : "object-contain"}`} />
+                <img src={m.photo} onError={(e) => !e.currentTarget.src.endsWith(m.drawing) && (e.currentTarget.src = m.drawing)} alt={name} className={`aspect-square w-full rounded-lg ${m.own ? "object-cover" : "object-contain"}`} />
                 <p className="mt-1 text-sm font-semibold">{name}</p>
                 <div className="mt-1 flex flex-wrap gap-1">
                   <label className="flex min-h-11 cursor-pointer items-center rounded-lg border border-amber-900/20 px-3 text-sm font-semibold focus-within:ring-2">

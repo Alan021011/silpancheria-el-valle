@@ -28,9 +28,12 @@ export function parseBackup(input: unknown): AppState {
   }
   for (const key of ["version", "nextOrderNumber", "nextCallNumber"] as const) if (!Number.isInteger(data[key])) invalid();
   if (!isObject(data.assignments)) invalid();
-  const settings = data.settings as Record<string, unknown>;
-  if (!isObject(settings) || typeof settings.restaurant !== "string" || !Number.isInteger(settings.tables)) invalid();
-  if (!["waiter_names", "menu_prices", "photos"].every((key) => isObject(settings[key]))) invalid();
+  if (!isObject(data.settings)) invalid();
+  // Settings added later start with their defaults.
+  const settings: Record<string, unknown> = { ...defaultSettings(), ...(data.settings as Record<string, unknown>) };
+  data.settings = settings;
+  if (typeof settings.restaurant !== "string" || !Number.isInteger(settings.tables)) invalid();
+  if (!["waiter_names", "menu_prices", "limits", "photos"].every((key) => isObject(settings[key]))) invalid();
   const orders = data.orders as Record<string, unknown>[];
   if (!orders.every((o) => typeof o.id === "string" && Array.isArray(o.items) && Array.isArray(o.tickets) && isObject(o.consumed))) invalid();
 

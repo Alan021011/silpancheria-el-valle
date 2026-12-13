@@ -21,6 +21,11 @@ export interface Ticket {
   status: TicketStatus;
   delivery: Delivery | null;
   updated_at: string;
+  /** When each step happened, to measure the waits. Missing in older records. */
+  started_at?: string;
+  ready_at?: string;
+  picked_at?: string;
+  delivered_at?: string;
   /** The area acknowledged that the order was voided. */
   cancel_seen?: boolean;
 }
@@ -59,6 +64,8 @@ export interface Order {
   tickets: Ticket[];
   bill_id: string | null;
   created_at: string;
+  /** When it reached the kitchen or bar. */
+  confirmed_at?: string;
 }
 
 /** One visit to a table. The client can only order while it is open. */
@@ -122,6 +129,9 @@ export interface WaiterCall {
   pay_with: PayMethod | null;
   status: "pending" | "on_way" | "done";
   created_at: string;
+  /** When the waiter said they were going, and when they finished. */
+  accepted_at?: string;
+  done_at?: string;
 }
 
 export interface AuditEntry {
@@ -168,6 +178,8 @@ export interface Settings {
   waiter_names: Record<string, string>;
   /** Sale prices typed by the owner; they survive a data reset. */
   menu_prices: Quantities;
+  /** Minutes after which a wait is shown as late. */
+  limits: { cocina: number; barra: number; mesero: number };
   /** Own dish photos: key -> upload time. */
   photos: Record<string, number>;
 }

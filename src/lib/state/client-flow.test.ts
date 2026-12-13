@@ -144,7 +144,7 @@ describe("waiter calls", () => {
     let s = callWaiter(openAt(3), "tok-3", "cuenta", NOW, "qr");
     expect(s.calls[0].pay_with).toBe("qr");
     expect(() => callWaiter(s, "tok-3", "ayuda", NOW)).toThrow("Ya llamaste");
-    s = advanceCall(advanceCall(s, "LL-1"), "LL-1");
+    s = advanceCall(advanceCall(s, "LL-1", NOW), "LL-1", NOW);
     expect(callWaiter(s, "tok-3", "ayuda", NOW, "qr").calls[1].pay_with).toBeNull();
   });
 });

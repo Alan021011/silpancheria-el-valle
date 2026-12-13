@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import type { Lang } from "@/lib/i18n";
 import type { waiterDict } from "@/lib/i18n-waiter";
 import type { StaffState } from "@/lib/state/model";
+import { serverNow } from "@/lib/clock";
 
 export interface WaiterCtx {
   waiterId: string;
@@ -55,9 +56,9 @@ export function SectionTitle({ dot, children }: { dot: string; children: React.R
 }
 
 export function useNow(everyMs = 15_000) {
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(serverNow);
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), everyMs);
+    const id = setInterval(() => setNow(serverNow()), everyMs);
     return () => clearInterval(id);
   }, [everyMs]);
   return now;

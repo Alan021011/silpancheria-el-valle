@@ -7,11 +7,11 @@ import { advanceCall } from "@/lib/state/tables";
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    await staffUpdate(req, (s, actor) => {
+    await staffUpdate(req, (s, actor, now) => {
       const call = s.calls.find((c) => c.id === id);
       if (!call) throw new DomainError("Llamada no encontrada");
       requireSessionAccess(s, actor, call.session_id);
-      return { state: advanceCall(s, id), action: "atender_llamada", target: id };
+      return { state: advanceCall(s, id, now), action: "atender_llamada", target: id };
     });
     return ok({ ok: true });
   } catch (e) {

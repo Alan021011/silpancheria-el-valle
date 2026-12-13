@@ -9,6 +9,7 @@ export const defaultSettings = (): Settings => ({
   tables: DEFAULT_TABLES,
   waiter_names: {},
   menu_prices: {},
+  limits: { cocina: 15, barra: 5, mesero: 3 },
   photos: {},
 });
 
@@ -17,6 +18,7 @@ export interface SettingsInput {
   tables?: number;
   waiter_names?: Record<string, string>;
   menu_prices?: Record<string, number>;
+  limits?: Partial<Settings["limits"]>;
 }
 
 function text(value: unknown, max: number, what: string): string {
@@ -65,6 +67,15 @@ export function updateSettings(s: AppState, input: SettingsInput, now: string): 
       settings.menu_prices[id] = price;
     }
     next = { ...next, menuPrices, menuPriceLog: log };
+  }
+
+  if (input.limits !== undefined) {
+    settings.limits = { ...settings.limits };
+    for (const [key, value] of Object.entries(input.limits)) {
+      if (!Object.hasOwn(settings.limits, key)) throw new DomainError("Tiempo desconocido");
+      if (!Number.isInteger(value) || value < 1 || value > 120) throw new DomainError("Los tiempos van de 1 a 120 minutos");
+      settings.limits[key as keyof Settings["limits"]] = value;
+    }
   }
 
   return { ...next, settings };

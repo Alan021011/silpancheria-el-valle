@@ -1,7 +1,9 @@
 "use client";
 import { useApp } from "./app-context";
+import { Elapsed } from "./elapsed";
 import { itemLabel } from "@/lib/domain/menu";
 import type { Area, TicketStatus } from "@/lib/domain/types";
+import { ticketWait } from "@/lib/state/times";
 
 const COLUMNS: TicketStatus[] = ["Pendiente", "En preparación", "Listo"];
 const COLORS: Record<TicketStatus, string> = {
@@ -61,6 +63,16 @@ export function TicketsBoard({ area }: { area: Area }) {
                       <span>#{tk.order.id.replace("PED-", "")}</span>
                       <span>{tk.order.mode === "Para llevar" ? `🥡 ${t.takeaway}` : tk.order.mode.replace("Mesa", t.table)}</span>
                     </div>
+                    {state && (
+                      <div className="mt-1">
+                        {(() => {
+                          const wait = ticketWait(tk.order, tk);
+                          if (!wait) return null;
+                          const label = col !== "Listo" ? undefined : tk.delivery === "en_camino" ? t.onTheWay : t.waitingWaiter;
+                          return <Elapsed since={wait.since} limitMin={state.settings.limits[wait.on]} label={label} />;
+                        })()}
+                      </div>
+                    )}
                     <ul className="my-2 text-sm">
                       {tk.items.map((i) => (
                         <li key={i.product_id}>

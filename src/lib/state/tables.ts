@@ -133,9 +133,10 @@ export function callWaiter(s: AppState, token: string, reason: CallReason, now: 
 }
 
 /** pending -> on_way -> done */
-export function advanceCall(s: AppState, callId: string): AppState {
+export function advanceCall(s: AppState, callId: string, now: string): AppState {
   const call = s.calls.find((c) => c.id === callId);
   if (!call || call.status === "done") throw new DomainError("Llamada no encontrada");
   const next = call.status === "pending" ? "on_way" : "done";
-  return { ...s, version: s.version + 1, calls: s.calls.map((c) => (c.id === callId ? { ...c, status: next } : c)) };
+  const at = next === "on_way" ? { accepted_at: now } : { done_at: now };
+  return { ...s, version: s.version + 1, calls: s.calls.map((c) => (c.id === callId ? { ...c, ...at, status: next } : c)) };
 }

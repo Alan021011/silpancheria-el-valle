@@ -136,6 +136,7 @@ export function placeOrder(
   const order: Order = {
     ...newOrder(base, items, cleanMode, cleanNotes(opts.notes), now),
     status: "confirmed",
+    confirmed_at: now,
     session_id: visit?.id ?? null,
     waiter_id: visit?.waiter_id ?? opts.waiterId ?? null,
     consumed: r.consumed,
@@ -194,6 +195,7 @@ export function confirmOrder(s: AppState, orderId: string, now: string): AppStat
   const next = patchOrder(s, orderId, (o) => ({
     ...o,
     status: "confirmed",
+    confirmed_at: now,
     verifying: false,
     consumed: r.consumed,
     tickets: ticketsFor(o.items, now),
@@ -233,7 +235,8 @@ export function advanceTicket(s: AppState, orderId: string, area: Area, now: str
   if (findOrder(s, orderId).status !== "confirmed") throw new DomainError("El pedido fue anulado");
   const i = STATUS_FLOW.indexOf(findTicket(s, orderId, area).status);
   if (i === STATUS_FLOW.length - 1) throw new DomainError("La comanda ya está lista");
-  return patchTicket(s, orderId, area, (t) => ({ ...t, status: STATUS_FLOW[i + 1], updated_at: now }));
+  const status = STATUS_FLOW[i + 1];
+  return patchTicket(s, orderId, area, (t) => ({ ...t, status, updated_at: now, [status === "Listo" ? "ready_at" : "started_at"]: now }));
 }
 
 /** Kitchen or bar: "seen", so the voided notice leaves their board. */
@@ -256,5 +259,5 @@ export function deliverTicket(s: AppState, orderId: string, area: Area, now: str
   if (ticket.status !== "Listo") throw new DomainError("La comanda todavía no está lista");
   if (ticket.delivery === "entregado") throw new DomainError("La comanda ya fue entregada");
   const next: Delivery = ticket.delivery === null ? "en_camino" : "entregado";
-  return patchTicket(s, orderId, area, (t) => ({ ...t, delivery: next, updated_at: now }));
+  return patchTicket(s, orderId, area, (t) => ({ ...t, delivery: next, updated_at: now, [next === "en_camino" ? "picked_at" : "delivered_at"]: now }));
 }
